@@ -3,24 +3,28 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>Universal Formulation Studio (v2.1 Standalone)</title>
+  <title>Universal Formulation Studio (v3 Standalone)</title>
   <style>
     body { font-family: system-ui, sans-serif; margin: 0; background: #f8fafc; color: #0f172a; }
-    .wrap { max-width: 1060px; margin: 0 auto; padding: 16px; }
+    .wrap { max-width: 1080px; margin: 0 auto; padding: 16px; }
     .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px; margin-bottom: 14px; }
     .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
     input, select, button { padding: 9px 12px; border-radius: 8px; border: 1px solid #cbd5e1; font-size: 14px; }
-    button.primary { background: #0f172a; color: #fff; border: none; cursor: pointer; font-weight: 600; }
-    button.form-btn { background: #f1f5f9; cursor: pointer; font-weight: 500; }
+    button { background: #fff; cursor: pointer; }
+    button.primary { background: #0f172a; color: #fff; border: none; font-weight: 600; }
+    button.danger { color: #b91c1c; border-color: #fecaca; padding: 4px 9px; font-size: 12px; }
+    button.form-btn { background: #f1f5f9; font-weight: 500; }
     button.form-btn:hover { background: #e2e8f0; }
-    button.suggested-chip { background: #eff6ff; border: 1px solid #bfdbfe; color: #1e40af; cursor: pointer; font-size: 13px; font-weight: 500; }
+    button.suggested-chip { background: #eff6ff; border: 1px solid #bfdbfe; color: #1e40af; font-size: 13px; font-weight: 500; }
     button.suggested-chip:hover { background: #dbeafe; }
     .badge { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 12px; background: #f1f5f9; margin-right: 6px; margin-bottom: 4px; }
     .ok { color: #166534; font-weight: 600; }
     .warn { color: #b91c1c; font-weight: 600; }
     .suggest-box { margin-top: 12px; padding: 12px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; }
+    .add-ex-box { margin-top: 12px; padding: 10px; background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 10px; }
     table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13px; }
     th, td { border-bottom: 1px solid #e2e8f0; padding: 7px; text-align: left; }
+    th { background: #f8fafc; }
     .grid-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; margin-top: 10px; }
     .metric { border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px; }
     .steps { margin: 10px 0 0; padding-left: 18px; font-size: 13px; line-height: 1.6; }
@@ -29,7 +33,7 @@
 <body>
   <div class="wrap">
     <div class="card">
-      <h2 style="margin:0 0 8px;">Universal Formulation Studio (v2.1 Standalone)</h2>
+      <h2 style="margin:0 0 8px;">Universal Formulation Studio (v3 Standalone)</h2>
       <form id="lookupForm" class="row">
         <input id="apiInput" type="text" value="ibuprofen" placeholder="Enter API name..." style="flex:1;min-width:220px;" required />
         <button class="primary" type="submit">Fetch Standard Sources</button>
@@ -43,23 +47,39 @@
     <div class="card" id="studioCard" style="display:none;">
       <div class="row" style="justify-content:space-between;">
         <h3 id="studioTitle" style="margin:0;">Formulation Studio</h3>
-        <span id="massBalanceBadge" class="badge">Total: 100%</span>
+        <div class="row">
+          <span id="massBalanceBadge" class="badge">Total: 100%</span>
+          <button type="button" id="exportJsonBtn">Export JSON</button>
+          <button type="button" id="exportCsvBtn">Export CSV</button>
+        </div>
       </div>
+
       <div class="row" style="margin-top:10px;">
-        <label>API Dose (mg): <input id="doseInput" type="number" value="400" min="1" step="any" style="width:100px;" /></label>
-        <label>Batch Unit (mg): <input id="batchInput" type="number" value="600" min="50" step="any" style="width:100px;" /></label>
-        <label>Force/Mixing: <input id="procInput" type="number" value="10" min="1" step="0.5" style="width:90px;" /></label>
-        <button type="button" id="autoBtn">Auto-Generate Standard Formula</button>
-        <button type="button" id="normalizeBtn">Normalize Excipients to 100%</button>
+        <label>API Dose (mg): <input id="doseInput" type="number" value="400" min="1" step="any" style="width:95px;" /></label>
+        <label>Batch Unit (mg): <input id="batchInput" type="number" value="600" min="50" step="any" style="width:95px;" /></label>
+        <label>Force/Mixing: <input id="procInput" type="number" value="10" min="1" step="0.5" style="width:85px;" /></label>
+        <button type="button" id="autoBtn">Auto-Generate</button>
+        <button type="button" id="normalizeBtn">Normalize to 100%</button>
       </div>
+
       <div id="formulaTableWrap"></div>
+
+      <div class="add-ex-box row">
+        <strong style="font-size:12px;">Add Excipient:</strong>
+        <input id="newExName" type="text" placeholder="e.g. HPMC E5" style="width:180px;" />
+        <input id="newExRole" type="text" placeholder="Role (e.g. Film Former)" style="width:170px;" />
+        <input id="newExPct" type="number" placeholder="% w/w" step="0.1" min="0" style="width:80px;" />
+        <button type="button" id="addExBtn">+ Add</button>
+      </div>
+
       <div class="grid-metrics" id="cqaGrid"></div>
+
+      <div id="sensitivityWrap" style="margin-top:14px;"></div>
       <div id="checklistWrap" style="margin-top:14px;"></div>
     </div>
   </div>
 
   <script>
-    // Force-clear any stuck old service workers
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.getRegistrations().then((regs) => regs.forEach((r) => r.unregister())).catch(() => {});
     }
@@ -160,6 +180,7 @@
       const q = encodeURIComponent(apiName.trim());
       const out = {
         query: apiName.trim(),
+        fetchedAt: new Date().toISOString(),
         sources: {
           pubchem: { status: "pending" },
           dailymed: { status: "pending" },
@@ -167,8 +188,7 @@
           cdsco_ema: { status: "ingest_required" }
         },
         molecule: null, bcsHint: "Pending", compatibility: [],
-        labels: [], fdaProducts: [],
-        suggestedForms: [],
+        labels: [], fdaProducts: [], suggestedForms: [],
         feasibleForms: ["Tablet", "Capsule", "Solution", "Suspension", "Cream"]
       };
 
@@ -198,7 +218,7 @@
             out.sources.pubchem.status = "live";
           } else out.sources.pubchem.status = "not_found";
         } else out.sources.pubchem.status = "not_found";
-      } catch (err) { out.sources.pubchem.status = "error"; }
+      } catch { out.sources.pubchem.status = "error"; }
 
       try {
         const dmUrl = `https://dailymed.nlm.nih.gov/dailymed/services/v2/spls.json?drug_name=${q}&page_size=5`;
@@ -226,11 +246,7 @@
           });
           out.suggestedForms = Object.entries(counts)
             .sort((a, b) => b[1] - a[1])
-            .map(([name, count]) => ({
-              name,
-              count,
-              studioForm: mapToStudioForm(name)
-            }));
+            .map(([name, count]) => ({ name, count, studioForm: mapToStudioForm(name) }));
           out.sources.openfda.status = rows.length ? "live" : "no_match";
         } else out.sources.openfda.status = "no_match";
       } catch { out.sources.openfda.status = "error"; }
@@ -320,6 +336,30 @@
         `<ol class="steps">${steps.map((s) => `<li>${s}</li>`).join("")}</ol>`;
     }
 
+    function renderSensitivity(proc) {
+      const lowP = Number((proc * 0.7).toFixed(1));
+      const highP = Number((proc * 1.3).toFixed(1));
+      const rLow = predictCQAs(currentForm, currentFormula.apiPct, currentFormula.excipients, lowP, lowP * 25);
+      const rCur = predictCQAs(currentForm, currentFormula.apiPct, currentFormula.excipients, proc, proc * 25);
+      const rHigh = predictCQAs(currentForm, currentFormula.apiPct, currentFormula.excipients, highP, highP * 25);
+
+      const rows = rCur.metrics.map((m, i) => `
+        <tr>
+          <td><strong>${m.label}</strong></td>
+          <td>${rLow.metrics[i].value}</td>
+          <td><strong>${m.value}</strong></td>
+          <td>${rHigh.metrics[i].value}</td>
+          <td>${m.spec}</td>
+        </tr>`).join("");
+
+      document.getElementById("sensitivityWrap").innerHTML = `
+        <strong style="font-size:13px;">Process Sensitivity Comparison (${currentForm})</strong>
+        <table>
+          <thead><tr><th>CQA</th><th>Low (${lowP})</th><th>Current (${proc})</th><th>High (${highP})</th><th>Target Spec</th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table>`;
+    }
+
     function renderMetrics(proc) {
       const res = predictCQAs(currentForm, currentFormula.apiPct, currentFormula.excipients, proc, proc * 25);
       const bal = document.getElementById("massBalanceBadge");
@@ -331,6 +371,7 @@
           <div style="font-size:18px;font-weight:700;margin:4px 0;">${m.value}</div>
           <div class="${m.pass ? "ok" : "warn"}" style="font-size:12px;">${m.pass ? "Within Spec" : "Adjust"} (${m.spec})</div>
         </div>`).join("");
+      renderSensitivity(proc);
     }
 
     function renderStudio() {
@@ -340,16 +381,25 @@
       const proc = Number(document.getElementById("procInput").value || 10);
       const rowsHtml = currentFormula.excipients.map((ex, i) => `
         <tr>
-          <td>${ex.name}</td><td>${ex.role}</td>
+          <td>${ex.name}</td>
+          <td>${ex.role}</td>
           <td><input type="number" step="0.1" value="${ex.pct}" data-idx="${i}" class="ex-pct" style="width:85px;" /></td>
+          <td><button type="button" class="danger remove-ex" data-ridx="${i}">Remove</button></td>
         </tr>`).join("");
       document.getElementById("formulaTableWrap").innerHTML = `
-        <table><thead><tr><th>Excipient</th><th>Role</th><th>% w/w (Editable)</th></tr></thead>
-        <tbody><tr><td><strong>API (${currentRecord?.query || "Drug"})</strong></td><td>Active</td><td><strong>${currentFormula.apiPct}%</strong></td></tr>${rowsHtml}</tbody></table>`;
+        <table><thead><tr><th>Excipient</th><th>Role</th><th>% w/w (Editable)</th><th>Action</th></tr></thead>
+        <tbody><tr><td><strong>API (${currentRecord?.query || "Drug"})</strong></td><td>Active</td><td><strong>${currentFormula.apiPct}%</strong></td><td>Locked</td></tr>${rowsHtml}</tbody></table>`;
+
       document.querySelectorAll(".ex-pct").forEach((inp) => {
         inp.addEventListener("input", (e) => {
           currentFormula.excipients[Number(e.target.dataset.idx)].pct = Number(e.target.value || 0);
           renderMetrics(proc);
+        });
+      });
+      document.querySelectorAll(".remove-ex").forEach((btn) => {
+        btn.addEventListener("click", (e) => {
+          currentFormula.excipients.splice(Number(e.target.dataset.ridx), 1);
+          renderStudio();
         });
       });
       renderMetrics(proc);
@@ -364,6 +414,51 @@
       );
       renderStudio();
     }
+
+    function downloadFile(filename, content, type) {
+      const blob = new Blob([content], { type });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(a.href);
+    }
+
+    document.getElementById("addExBtn").addEventListener("click", () => {
+      const name = document.getElementById("newExName").value.trim();
+      const role = document.getElementById("newExRole").value.trim() || "Custom Excipient";
+      const pct = Number(document.getElementById("newExPct").value || 0);
+      if (!name) return;
+      currentFormula.excipients.push({ name, role, pct });
+      document.getElementById("newExName").value = "";
+      document.getElementById("newExRole").value = "";
+      document.getElementById("newExPct").value = "";
+      renderStudio();
+    });
+
+    document.getElementById("exportJsonBtn").addEventListener("click", () => {
+      const proc = Number(document.getElementById("procInput").value || 10);
+      const payload = {
+        exportedAt: new Date().toISOString(),
+        api: currentRecord?.molecule?.title || currentRecord?.query || "Unknown",
+        dosageForm: currentForm,
+        apiDoseMg: Number(document.getElementById("doseInput").value || 0),
+        batchUnitMg: Number(document.getElementById("batchInput").value || 0),
+        processSetting: proc,
+        bcsHint: currentRecord?.bcsHint || "",
+        formula: currentFormula,
+        predictedCQAs: predictCQAs(currentForm, currentFormula.apiPct, currentFormula.excipients, proc, proc * 25)
+      };
+      downloadFile(`${(currentRecord?.query || "batch")}_${currentForm.toLowerCase()}.json`, JSON.stringify(payload, null, 2), "application/json");
+    });
+
+    document.getElementById("exportCsvBtn").addEventListener("click", () => {
+      const rows = [["Ingredient", "Role", "Percent_ww"]];
+      rows.push([currentRecord?.query || "API", "Active", currentFormula.apiPct]);
+      currentFormula.excipients.forEach((ex) => rows.push([ex.name, ex.role, ex.pct]));
+      const csv = rows.map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
+      downloadFile(`${(currentRecord?.query || "batch")}_${currentForm.toLowerCase()}.csv`, csv, "text/csv");
+    });
 
     document.getElementById("autoBtn").addEventListener("click", regenerateFromInputs);
     document.getElementById("normalizeBtn").addEventListener("click", () => {
@@ -404,7 +499,6 @@
           </div>
         </div>` : `<div class="warn">No PubChem record found for "${name}".</div>`;
 
-      // Render Suggested Formulations from Standard Sources (openFDA)
       const sugWrap = document.getElementById("suggestedFormsWrap");
       if (currentRecord.suggestedForms.length > 0) {
         sugWrap.innerHTML = `
