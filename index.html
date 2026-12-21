@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>Universal Formulation Studio (v10 — Form-Specific Methods &amp; CQAs)</title>
+  <title>Universal Formulation Studio (v11 — Method Suitability &amp; Degradation Guardrails)</title>
   <style>
     * { box-sizing: border-box; }
     body { font-family: system-ui, -apple-system, sans-serif; margin: 0; background: #ffffff; color: #0f172a; }
@@ -24,12 +24,17 @@
     .ok { color: #166534; font-weight: 600; }
     .warn { color: #b91c1c; font-weight: 600; }
     .pill-pass { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; background: #dcfce7; color: #166534; }
+    .pill-caution { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; background: #fef3c7; color: #92400e; }
     .pill-fail { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; background: #fee2e2; color: #b91c1c; }
     .pill-preview { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; background: #f1f5f9; color: #475569; }
     .formula-portrait { border: 1px solid #cbd5e1; background: #f8fafc; border-radius: 10px; padding: 10px 14px; min-width: 180px; text-align: center; }
     .formula-portrait .code { font-size: 20px; font-weight: 800; letter-spacing: 0.5px; color: #0f172a; }
     .suggest-box, .add-ex-box, .target-box, .preview-box, .method-box { margin-top: 12px; padding: 12px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; }
     .method-box { background: #eff6ff; border-color: #bfdbfe; }
+    .method-note { margin-top: 8px; padding: 10px 12px; border-radius: 8px; font-size: 13px; line-height: 1.5; border: 1px solid #cbd5e1; background: #fff; }
+    .method-note.rec { background: #f0fdf4; border-color: #86efac; color: #14532d; }
+    .method-note.caut { background: #fffbeb; border-color: #fcd34d; color: #78350f; }
+    .method-note.skip { background: #fef2f2; border-color: #fca5a5; color: #7f1d1d; }
     .add-ex-box { border-style: dashed; }
     .forms-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); gap: 10px; margin-top: 10px; }
     .form-choice-btn { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; text-align: left; padding: 12px 14px; border-radius: 10px; border: 1px solid #cbd5e1; background: #f8fafc; }
@@ -94,10 +99,10 @@
 
     <!-- ==================== PAGE 1: Drug Entry & Formulation Selector ==================== -->
     <div class="card" id="page1">
-      <h2 style="margin:0 0 8px;">Universal Formulation Studio (v10)</h2>
+      <h2 style="margin:0 0 8px;">Universal Formulation Studio (v11)</h2>
 
       <form id="lookupForm" class="row no-print">
-        <input id="apiInput" type="text" value="ibuprofen" placeholder="Enter API name..." style="flex:1;min-width:200px;" required />
+        <input id="apiInput" type="text" value="penicillin" placeholder="Enter API name (e.g. penicillin, aspirin, ibuprofen, paracetamol)..." style="flex:1;min-width:200px;" required />
         <button class="primary" type="submit">Fetch Standard Sources</button>
       </form>
 
@@ -151,16 +156,17 @@
 
       <h3 id="studioTitle" style="margin:0 0 8px;">Formulation Studio</h3>
 
-      <!-- Preparation Method Selector (unique per dosage form) -->
+      <!-- Preparation Method Selector + Suitability Note -->
       <div class="method-box no-print">
         <div class="row" style="justify-content:space-between;">
           <label style="font-weight:700;color:#0f3a6d;">
             Preparation Method:
-            <select id="methodSelect" style="min-width:260px;margin-left:6px;"></select>
+            <select id="methodSelect" style="min-width:290px;margin-left:6px;"></select>
           </label>
-          <span id="methodBadge" class="badge" style="background:#fff;">Standard Method</span>
+          <span id="methodBadge" class="pill-pass">RECOMMENDED</span>
         </div>
         <div id="methodDesc" style="font-size:12px;color:#1e3a8a;margin-top:6px;"></div>
+        <div id="methodSuitabilityNote" class="method-note rec"></div>
       </div>
 
       <!-- Form-Specific Inputs & Targets -->
@@ -394,10 +400,73 @@
       }
     };
 
+    // Curated Drug-Specific Method Suitability & Degradation Guardrails
+    const DRUG_METHOD_RULES = {
+      penicillin: {
+        wet: { status: "skip", reason: "SKIP / AVOID: Beta-lactam ring rapidly hydrolyzes in aqueous wet granulation fluid & heat drying, causing potency loss." },
+        direct: { status: "caution", reason: "ACCEPTABLE WITH CONTROL: Moisture-controlled direct compression (<40% RH) minimizes hydrolysis." },
+        dry: { status: "recommended", reason: "RECOMMENDED: Dry granulation avoids water & heat, preserving the beta-lactam ring." },
+        terminal_steam: { status: "skip", reason: "SKIP / AVOID: 121 °C steam autoclaving degrades penicillin beta-lactam ring." },
+        aseptic_filt: { status: "recommended", reason: "RECOMMENDED: Aseptic 0.22 µm filtration protects thermolabile beta-lactams." },
+        lyo: { status: "recommended", reason: "RECOMMENDED: Lyophilization gives dry sterile cake for maximum shelf stability." },
+        simple_sol: { status: "skip", reason: "SKIP FOR LONG-TERM STORAGE: Aqueous penicillin solutions degrade quickly; prefer powder for reconstitution." }
+      },
+      amoxicillin: {
+        wet: { status: "skip", reason: "SKIP / AVOID: Aqueous wet granulation risks beta-lactam hydrolysis." },
+        dry: { status: "recommended", reason: "RECOMMENDED: Roller compaction preserves chemical stability without moisture." },
+        terminal_steam: { status: "skip", reason: "SKIP / AVOID: Heat-labile beta-lactam degrades under autoclaving." },
+        lyo: { status: "recommended", reason: "RECOMMENDED: Freeze-drying preserves parenteral potency." }
+      },
+      aspirin: {
+        wet: { status: "skip", reason: "SKIP / AVOID: Ester hydrolysis in water forms salicylic acid + acetic acid (vinegar odor & assay failure)." },
+        dry: { status: "recommended", reason: "RECOMMENDED: Dry granulation avoids moisture-triggered hydrolysis." },
+        direct: { status: "recommended", reason: "RECOMMENDED: Direct compression with low-moisture excipients protects aspirin." },
+        terminal_steam: { status: "skip", reason: "SKIP / AVOID: Heat + moisture accelerate rapid ester degradation." }
+      },
+      ibuprofen: {
+        wet: { status: "caution", reason: "CAUTION: Low melting point (~75–78 °C) risks softening/sticking during high-temperature fluid-bed drying." },
+        direct: { status: "recommended", reason: "RECOMMENDED: Direct compression avoids thermal softening and gives consistent compaction." },
+        dry: { status: "recommended", reason: "RECOMMENDED: Dry granulation works well without thermal degradation." },
+        simple_sol: { status: "caution", reason: "CAUTION: Poor water solubility (BCS II); use co-solvent/buffered solubilization instead." },
+        cosolvent: { status: "recommended", reason: "RECOMMENDED: Improves aqueous solubility of lipophilic ibuprofen." }
+      },
+      paracetamol: {
+        direct: { status: "caution", reason: "CAUTION: Poor direct compressibility can cause capping/lamination at high speed." },
+        wet: { status: "recommended", reason: "RECOMMENDED: Wet granulation with PVP/binder solves capping and improves tablet hardness." },
+        dry: { status: "caution", reason: "ACCEPTABLE: Dry granulation works when binder/plastic diluent is optimized." }
+      },
+      acetaminophen: {
+        direct: { status: "caution", reason: "CAUTION: Poor direct compressibility can cause capping/lamination." },
+        wet: { status: "recommended", reason: "RECOMMENDED: Wet granulation improves compressibility and uniformity." }
+      }
+    };
+
+    function evaluateMethodSuitability(apiName, form, methodObj) {
+      const key = String(apiName || "").trim().toLowerCase();
+      for (const [drugKey, rules] of Object.entries(DRUG_METHOD_RULES)) {
+        if (key.includes(drugKey) && rules[methodObj.id]) {
+          return rules[methodObj.id];
+        }
+      }
+      // Generic fallback guidance based on chemical stability principles
+      if (form === "Tablet" && methodObj.id === "wet") {
+        return { status: "caution", reason: "Verify API moisture & heat stability (DSC/TGA) before aqueous wet granulation." };
+      }
+      if (form === "Injectable" && methodObj.id === "terminal_steam") {
+        return { status: "caution", reason: "Confirm thermal stability at 121 °C (autoclave) before selecting terminal sterilization." };
+      }
+      if (form === "Cream" && methodObj.id === "cold_inv") {
+        return { status: "recommended", reason: "Good choice if API is heat-sensitive (avoids 70–75 °C emulsification)." };
+      }
+      return { status: "recommended", reason: `Suitable standard ${form} method — confirm excipient compatibility via DSC/HPLC per ICH Q8.` };
+    }
+
     const DRUG_BINDING_PROFILES = {
       ibuprofen: { site: "COX-1 / COX-2 Enzyme Active Site", pathway: "Prostaglandin synthesis inhibition", baseDg: -8.6, ref: "PubChem / FDA Label" },
       paracetamol: { site: "Central COX / Endocannabinoid Site", pathway: "Analgesic & antipyretic modulation", baseDg: -7.1, ref: "PubChem / FDA Label" },
       acetaminophen: { site: "Central COX / Endocannabinoid Site", pathway: "Analgesic & antipyretic modulation", baseDg: -7.1, ref: "PubChem / FDA Label" },
+      penicillin: { site: "Bacterial PBP (Transpeptidase) Active Site", pathway: "Cell-wall synthesis inhibition", baseDg: -8.2, ref: "PubChem / FDA Label" },
+      amoxicillin: { site: "Bacterial PBP (Transpeptidase) Active Site", pathway: "Cell-wall synthesis inhibition", baseDg: -8.4, ref: "PubChem / FDA Label" },
       metformin: { site: "Hepatic AMPK / Mitochondrial Complex I", pathway: "Insulin sensitivity & glucose lowering", baseDg: -6.8, ref: "PubChem / FDA Label" },
       losartan: { site: "Angiotensin II AT1 Receptor", pathway: "Vasodilation / antihypertensive", baseDg: -9.1, ref: "PubChem / FDA Label" },
       aspirin: { site: "COX-1 Ser530 Acetylation Site", pathway: "Irreversible antiplatelet / anti-inflammatory", baseDg: -7.9, ref: "PubChem / FDA Label" }
@@ -644,16 +713,40 @@
     function renderSpecificInputs() {
       const cfg = FORM_CONFIG[currentForm] || FORM_CONFIG.Tablet;
       const meta = DOSAGE_FORMS.find((d) => d.form === currentForm) || DOSAGE_FORMS[0];
+      const activeApiName = currentRecord?.molecule?.title || currentRecord?.query || document.getElementById("apiInput").value || "API";
       document.getElementById("unitMassLabel").firstChild.textContent = `${meta.unitLabel}: `;
       document.getElementById("formInputsHeading").textContent = `${currentForm} — Specific Inputs & Target CQAs`;
       document.getElementById("liveOutputHeading").textContent = `LIVE ${currentForm.toUpperCase()} OUTPUT VARIABLES (UPDATES ON SLIDER DRAG)`;
 
       const mSel = document.getElementById("methodSelect");
-      mSel.innerHTML = cfg.methods.map((m, i) => `<option value="${i}">${m.name}</option>`).join("");
+      mSel.innerHTML = cfg.methods.map((m, i) => {
+        const evalRes = evaluateMethodSuitability(activeApiName, currentForm, m);
+        const tag = evalRes.status === "recommended" ? "RECOMMENDED" : evalRes.status === "skip" ? "SKIP / AVOID" : "CAUTION";
+        return `<option value="${i}">${m.name} [${tag}]</option>`;
+      }).join("");
       mSel.value = String(currentMethodIdx);
+
       const activeMethod = cfg.methods[currentMethodIdx] || cfg.methods[0];
-      document.getElementById("methodBadge").textContent = activeMethod.name;
+      const suitability = evaluateMethodSuitability(activeApiName, currentForm, activeMethod);
+      const badgeEl = document.getElementById("methodBadge");
+      const noteEl = document.getElementById("methodSuitabilityNote");
+
+      if (suitability.status === "skip") {
+        badgeEl.className = "pill-fail";
+        badgeEl.textContent = "SKIP / AVOID";
+        noteEl.className = "method-note skip";
+      } else if (suitability.status === "caution") {
+        badgeEl.className = "pill-caution";
+        badgeEl.textContent = "CAUTION";
+        noteEl.className = "method-note caut";
+      } else {
+        badgeEl.className = "pill-pass";
+        badgeEl.textContent = "RECOMMENDED";
+        noteEl.className = "method-note rec";
+      }
+
       document.getElementById("methodDesc").textContent = activeMethod.desc;
+      noteEl.innerHTML = `<strong>Suitability Note for ${activeApiName}:</strong> ${suitability.reason}`;
 
       const row = document.getElementById("specificInputsRow");
       row.innerHTML = cfg.inputs.map((inp) => `
@@ -858,8 +951,9 @@
     }
 
     function renderBindingAndSafety(out) {
-      const apiKey = (currentRecord?.query || document.getElementById("apiInput").value || "ibuprofen").trim().toLowerCase();
-      const profile = DRUG_BINDING_PROFILES[apiKey] || {
+      const apiKey = (currentRecord?.query || document.getElementById("apiInput").value || "penicillin").trim().toLowerCase();
+      const matchedKey = Object.keys(DRUG_BINDING_PROFILES).find((k) => apiKey.includes(k));
+      const profile = matchedKey ? DRUG_BINDING_PROFILES[matchedKey] : {
         site: "Primary Therapeutic Receptor / Enzyme Site",
         pathway: "Systemic pharmacological target engagement",
         baseDg: -7.5,
