@@ -3,39 +3,39 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>Universal Formulation Studio (v4 Standalone)</title>
+  <title>Universal Formulation Studio (v5 Standalone)</title>
   <style>
     * { box-sizing: border-box; }
     body { font-family: system-ui, -apple-system, sans-serif; margin: 0; background: #ffffff; color: #0f172a; }
-    .wrap { max-width: 1080px; margin: 0 auto; padding: 14px; }
+    .wrap { max-width: 1120px; margin: 0 auto; padding: 14px; }
     .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px; margin-bottom: 14px; }
     .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-    .nav-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
-    .nav-bar button { background: #f8fafc; border: 1px solid #cbd5e1; font-weight: 500; }
     input, select, button { padding: 9px 12px; border-radius: 8px; border: 1px solid #cbd5e1; font-size: 14px; }
     button { background: #fff; cursor: pointer; }
     button.primary { background: #0f172a; color: #fff; border: none; font-weight: 600; }
     button.print-btn { background: #0369a1; color: #fff; border: none; font-weight: 600; }
     button.danger { color: #b91c1c; border-color: #fecaca; padding: 4px 9px; font-size: 12px; }
     button.form-btn { background: #f1f5f9; font-weight: 500; }
-    button.form-btn:hover { background: #e2e8f0; }
     button.suggested-chip { background: #eff6ff; border: 1px solid #bfdbfe; color: #1e40af; font-size: 13px; font-weight: 500; }
     .badge { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 12px; background: #f1f5f9; margin-right: 6px; margin-bottom: 4px; }
+    .bcs-pill { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; background: #dcfce7; color: #166534; border: 1px solid #86efac; }
     .ok { color: #166534; font-weight: 600; }
     .warn { color: #b91c1c; font-weight: 600; }
-    .suggest-box, .add-ex-box { margin-top: 12px; padding: 12px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; }
+    .formula-portrait { border: 1px solid #cbd5e1; background: #f8fafc; border-radius: 10px; padding: 10px 14px; min-width: 180px; text-align: center; }
+    .formula-portrait .code { font-size: 20px; font-weight: 800; letter-spacing: 0.5px; color: #0f172a; }
+    .suggest-box, .add-ex-box, .target-box { margin-top: 12px; padding: 12px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; }
     .add-ex-box { border-style: dashed; }
     .table-scroll { width: 100%; overflow-x: auto; }
-    table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13px; min-width: 520px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13px; min-width: 680px; }
     th, td { border-bottom: 1px solid #e2e8f0; padding: 7px; text-align: left; }
     th { background: #f8fafc; }
-    .grid-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin-top: 10px; }
+    .grid-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: 10px; margin-top: 10px; }
     .metric { border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px; }
     .steps { margin: 10px 0 0; padding-left: 18px; font-size: 13px; line-height: 1.6; }
     .bmr-header { display: none; border-bottom: 2px solid #0f172a; padding-bottom: 8px; margin-bottom: 12px; }
     @media (max-width: 640px) {
-      .nav-bar, .row { flex-direction: column; align-items: stretch; }
-      .row label { display: flex; justify-content: space-between; align-items: center; }
+      .row { flex-direction: column; align-items: stretch; }
+      .row label { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
       input, select, button { width: 100%; }
       .ex-pct { width: 85px !important; }
       .remove-ex { width: auto !important; }
@@ -58,7 +58,7 @@
     </div>
 
     <div class="card">
-      <h2 style="margin:0 0 8px;">Universal Formulation Studio (v4)</h2>
+      <h2 style="margin:0 0 8px;">Universal Formulation Studio (v5)</h2>
       <form id="lookupForm" class="row no-print">
         <input id="apiInput" type="text" value="ibuprofen" placeholder="Enter API name..." style="flex:1;min-width:200px;" required />
         <button class="primary" type="submit">Fetch Standard Sources</button>
@@ -74,18 +74,36 @@
         <h3 id="studioTitle" style="margin:0;">Formulation Studio</h3>
         <div class="row no-print">
           <span id="massBalanceBadge" class="badge">Total: 100%</span>
+          <span id="batchScaleBadge" class="badge">Batch: 1,000 units</span>
           <button type="button" id="exportJsonBtn">Export JSON</button>
           <button type="button" id="exportCsvBtn">Export CSV</button>
           <button type="button" class="print-btn" id="printBmrBtn">Print / PDF BMR</button>
         </div>
       </div>
 
-      <div class="row no-print" style="margin-top:10px;">
-        <label>API Dose (mg): <input id="doseInput" type="number" value="400" min="1" step="any" style="width:95px;" /></label>
-        <label>Batch Unit (mg): <input id="batchInput" type="number" value="600" min="50" step="any" style="width:95px;" /></label>
-        <label>Force/Mixing: <input id="procInput" type="number" value="10" min="1" step="0.5" style="width:85px;" /></label>
-        <button type="button" id="autoBtn">Auto-Generate</button>
-        <button type="button" id="normalizeBtn">Normalize to 100%</button>
+      <div class="target-box no-print">
+        <div style="font-size:12px;font-weight:700;margin-bottom:8px;color:#334155;">Dose, Batch Size &amp; Target CQA Inputs</div>
+        <div class="row">
+          <label>Prescribed Dose (mg): <input id="doseInput" type="number" value="400" min="1" step="any" style="width:95px;" /></label>
+          <label>Unit Weight (mg): <input id="batchInput" type="number" value="600" min="50" step="any" style="width:95px;" /></label>
+          <label>Batch Size (units):
+            <select id="batchSizeSelect" style="width:140px;">
+              <option value="100">100 (Lab)</option>
+              <option value="1000" selected>1,000 (Pilot)</option>
+              <option value="100000">100,000 (1 Lakh)</option>
+              <option value="custom">Custom</option>
+            </select>
+          </label>
+          <label id="customBatchWrap" style="display:none;">Custom Units: <input id="customBatchInput" type="number" value="5000" min="1" step="1" style="width:105px;" /></label>
+          <label>Force/Mixing: <input id="procInput" type="number" value="10" min="1" step="0.5" style="width:85px;" /></label>
+        </div>
+        <div class="row" style="margin-top:10px;">
+          <label>Target Hardness (kp): <input id="targetHardness" type="number" value="9" min="2" max="25" step="0.5" style="width:80px;" /></label>
+          <label>Target DT (min): <input id="targetDt" type="number" value="12" min="1" max="60" step="0.5" style="width:80px;" /></label>
+          <label>Target Q30 (%): <input id="targetQ30" type="number" value="80" min="40" max="100" step="1" style="width:80px;" /></label>
+          <button type="button" id="autoBtn">Auto-Generate</button>
+          <button type="button" id="normalizeBtn">Normalize to 100%</button>
+        </div>
       </div>
 
       <div class="table-scroll" id="formulaTableWrap"></div>
@@ -109,24 +127,21 @@
       navigator.serviceWorker.getRegistrations().then((regs) => regs.forEach((r) => r.unregister())).catch(() => {});
     }
 
-    // Typical functional / FDA IID reference caps (% w/w) for rapid screening
     const IID_LIMITS = [
-      { key: "magnesium stearate", maxPct: 2.0, note: "Typical oral lubricant cap <= 2%" },
-      { key: "croscarmellose", maxPct: 5.0, note: "Typical superdisintegrant cap <= 5%" },
-      { key: "silicon dioxide", maxPct: 1.5, note: "Typical glidant cap <= 1.5%" },
-      { key: "sodium lauryl sulfate", maxPct: 2.0, note: "Typical wetting agent cap <= 2%" },
-      { key: "methylparaben", maxPct: 0.3, note: "Typical preservative cap <= 0.3%" },
-      { key: "sodium benzoate", maxPct: 0.5, note: "Typical preservative cap <= 0.5%" },
-      { key: "phenoxyethanol", maxPct: 1.0, note: "Typical topical preservative cap <= 1%" }
+      { key: "magnesium stearate", maxPct: 2.0 },
+      { key: "croscarmellose", maxPct: 5.0 },
+      { key: "silicon dioxide", maxPct: 1.5 },
+      { key: "sodium lauryl sulfate", maxPct: 2.0 },
+      { key: "methylparaben", maxPct: 0.3 },
+      { key: "sodium benzoate", maxPct: 0.5 },
+      { key: "phenoxyethanol", maxPct: 1.0 }
     ];
 
     function checkIidLimit(name, pct) {
       const low = String(name || "").toLowerCase();
       const hit = IID_LIMITS.find((item) => low.includes(item.key));
       if (!hit) return `<span style="color:#64748b;font-size:12px;">Within general range</span>`;
-      if (Number(pct) > hit.maxPct) {
-        return `<span class="warn" style="font-size:12px;">Exceeds cap (&le; ${hit.maxPct}%)</span>`;
-      }
+      if (Number(pct) > hit.maxPct) return `<span class="warn" style="font-size:12px;">Exceeds cap (&le; ${hit.maxPct}%)</span>`;
       return `<span class="ok" style="font-size:12px;">OK (&le; ${hit.maxPct}%)</span>`;
     }
 
@@ -202,12 +217,16 @@
       return "Tablet";
     }
 
-    function inferBCS(xlogp, mw) {
-      const logP = Number(xlogp), weight = Number(mw);
-      if (Number.isNaN(logP) || Number.isNaN(weight)) return "Pending descriptor check";
-      if (logP < 1.7 && weight < 500) return "BCS Class I / III candidate (verify solubility)";
-      if (logP >= 1.7) return "BCS Class II / IV candidate (low aqueous solubility risk)";
-      return "Review experimental solubility & permeability";
+    // Single exact BCS class based on physicochemical descriptors (estimate pending live solubility/permeability)
+    function inferSingleBCS(xlogp, mw, tpsa) {
+      const logP = Number(xlogp), weight = Number(mw), polar = Number(tpsa);
+      if (Number.isNaN(logP) || Number.isNaN(weight)) return { cls: "BCS Class I", basis: "Default estimate" };
+      const highPerm = logP >= 1.2 && (Number.isNaN(polar) || polar <= 90) && weight <= 500;
+      const highSol = logP < 2.2 && weight < 450;
+      if (highSol && highPerm) return { cls: "BCS Class I", basis: "High solubility, high permeability (est.)" };
+      if (!highSol && highPerm) return { cls: "BCS Class II", basis: "Low solubility, high permeability (est.)" };
+      if (highSol && !highPerm) return { cls: "BCS Class III", basis: "High solubility, low permeability (est.)" };
+      return { cls: "BCS Class IV", basis: "Low solubility, low permeability (est.)" };
     }
 
     function compatibilityNotes(smiles = "", xlogp = null) {
@@ -226,14 +245,8 @@
       const q = encodeURIComponent(apiName.trim());
       const out = {
         query: apiName.trim(),
-        fetchedAt: new Date().toISOString(),
-        sources: {
-          pubchem: { status: "pending" },
-          dailymed: { status: "pending" },
-          openfda: { status: "pending" },
-          cdsco_ema: { status: "ingest_required" }
-        },
-        molecule: null, bcsHint: "Pending", compatibility: [],
+        sources: { pubchem: { status: "pending" }, dailymed: { status: "pending" }, openfda: { status: "pending" }, cdsco_ema: { status: "ingest_required" } },
+        molecule: null, bcs: { cls: "BCS Class I", basis: "Pending" }, compatibility: [],
         labels: [], fdaProducts: [], suggestedForms: [],
         feasibleForms: ["Tablet", "Capsule", "Solution", "Suspension", "Cream"]
       };
@@ -259,7 +272,7 @@
               hba: props.HBondAcceptorCount ?? "N/A",
               img: `https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/${cid}/record/PNG?image_size=240x240`
             };
-            out.bcsHint = inferBCS(props.XLogP, props.MolecularWeight);
+            out.bcs = inferSingleBCS(props.XLogP, props.MolecularWeight, props.TPSA);
             out.compatibility = compatibilityNotes(smiles, props.XLogP);
             out.sources.pubchem.status = "live";
           } else out.sources.pubchem.status = "not_found";
@@ -287,8 +300,7 @@
           const counts = {};
           rows.forEach((r) => {
             const df = (r.dosage_form || "").trim();
-            if (!df) return;
-            counts[df] = (counts[df] || 0) + 1;
+            if (df) counts[df] = (counts[df] || 0) + 1;
           });
           out.suggestedForms = Object.entries(counts)
             .sort((a, b) => b[1] - a[1])
@@ -300,7 +312,19 @@
       return out;
     }
 
-    function autoFormula(form, apiDoseMg, totalBatchMg = 500) {
+    function getBatchUnits() {
+      const sel = document.getElementById("batchSizeSelect").value;
+      if (sel === "custom") return Math.max(1, Number(document.getElementById("customBatchInput").value || 1000));
+      return Math.max(1, Number(sel || 1000));
+    }
+
+    function formatBatchQty(mgTotal) {
+      if (mgTotal >= 1000000) return `${(mgTotal / 1000000).toFixed(2)} kg`;
+      if (mgTotal >= 1000) return `${(mgTotal / 1000).toFixed(2)} g`;
+      return `${mgTotal.toFixed(1)} mg`;
+    }
+
+    function autoFormula(form, apiDoseMg, totalBatchMg = 600) {
       const baseEx = (EXCIPIENT_LIBRARY[form] || EXCIPIENT_LIBRARY.Tablet).map((x) => ({ ...x }));
       const apiPct = Math.min(80, Math.max(1, (apiDoseMg / Math.max(totalBatchMg, apiDoseMg + 50)) * 100));
       const remaining = Math.max(5, 100 - apiPct);
@@ -313,6 +337,9 @@
       const exSum = excipients.reduce((a, b) => a + Number(b.pct || 0), 0);
       const totalPct = Number((apiPct + exSum).toFixed(2));
       const loadFactor = apiPct / 100;
+      const tHard = Number(document.getElementById("targetHardness")?.value || 9);
+      const tDt = Number(document.getElementById("targetDt")?.value || 12);
+      const tQ30 = Number(document.getElementById("targetQ30")?.value || 80);
 
       if (form === "Tablet") {
         const hardness = Number((4 + compressionKn * 0.72 - loadFactor * 2.1).toFixed(2));
@@ -322,10 +349,10 @@
         return {
           totalPct,
           metrics: [
-            { label: "Hardness", value: `${hardness} kp`, pass: hardness >= 5 && hardness <= 14, spec: "5-14 kp" },
+            { label: "Hardness", value: `${hardness} kp`, pass: Math.abs(hardness - tHard) <= 3 && hardness <= 14, spec: `Target ~${tHard} kp` },
             { label: "Friability", value: `${friability} %`, pass: friability <= 1.0, spec: "<= 1.0%" },
-            { label: "Disintegration", value: `${dtMin} min`, pass: dtMin <= 15, spec: "<= 15 min (IR)" },
-            { label: "Dissolution (Q30)", value: `${q30} %`, pass: q30 >= 75, spec: ">= 75% target" }
+            { label: "Disintegration", value: `${dtMin} min`, pass: dtMin <= tDt, spec: `<= ${tDt} min` },
+            { label: "Dissolution (Q30)", value: `${q30} %`, pass: q30 >= tQ30, spec: `>= ${tQ30}%` }
           ]
         };
       }
@@ -337,8 +364,8 @@
           totalPct,
           metrics: [
             { label: "Fill Weight CV", value: `${cv} %`, pass: cv <= 3.0, spec: "<= 3.0%" },
-            { label: "Disintegration", value: `${dtMin} min`, pass: dtMin <= 20, spec: "<= 20 min" },
-            { label: "Dissolution (Q45)", value: `${q45} %`, pass: q45 >= 75, spec: ">= 75%" }
+            { label: "Disintegration", value: `${dtMin} min`, pass: dtMin <= Math.max(15, tDt), spec: `<= ${Math.max(15, tDt)} min` },
+            { label: "Dissolution (Q45)", value: `${q45} %`, pass: q45 >= tQ30, spec: `>= ${tQ30}%` }
           ]
         };
       }
@@ -422,22 +449,27 @@
 
     function renderStudio() {
       document.getElementById("studioCard").style.display = "block";
-      const batchMg = Number(document.getElementById("batchInput").value || 500);
+      const batchMg = Number(document.getElementById("batchInput").value || 600);
+      const batchUnits = getBatchUnits();
       const proc = Number(document.getElementById("procInput").value || 10);
       const apiMg = Number(((currentFormula.apiPct / 100) * batchMg).toFixed(2));
+      const apiBatchQty = formatBatchQty(apiMg * batchUnits);
+
+      document.getElementById("batchScaleBadge").textContent = `Batch: ${batchUnits.toLocaleString()} units (${formatBatchQty(batchMg * batchUnits)})`;
       document.getElementById("studioTitle").textContent =
         `${currentForm} Formulation Studio - ${currentRecord?.molecule?.title || currentRecord?.query || ""}`;
       document.getElementById("bmrMeta").textContent =
-        `API: ${currentRecord?.molecule?.title || currentRecord?.query || ""} | Form: ${currentForm} | Unit Weight: ${batchMg} mg | Printed: ${new Date().toLocaleString()}`;
+        `API: ${currentRecord?.molecule?.title || currentRecord?.query || ""} | Form: ${currentForm} | Unit: ${batchMg} mg | Batch: ${batchUnits.toLocaleString()} units | Printed: ${new Date().toLocaleString()}`;
 
       const rowsHtml = currentFormula.excipients.map((ex, i) => {
-        const mg = ((Number(ex.pct || 0) / 100) * batchMg).toFixed(2);
+        const mg = ((Number(ex.pct || 0) / 100) * batchMg);
         return `
           <tr>
             <td>${ex.name}</td>
             <td>${ex.role}</td>
             <td><input type="number" step="0.1" value="${ex.pct}" data-idx="${i}" class="ex-pct" style="width:80px;" /></td>
-            <td id="mg-${i}">${mg} mg</td>
+            <td id="mg-${i}">${mg.toFixed(2)} mg</td>
+            <td id="batch-${i}"><strong>${formatBatchQty(mg * batchUnits)}</strong></td>
             <td id="iid-${i}">${checkIidLimit(ex.name, ex.pct)}</td>
             <td class="no-print"><button type="button" class="danger remove-ex" data-ridx="${i}">Remove</button></td>
           </tr>`;
@@ -445,9 +477,9 @@
 
       document.getElementById("formulaTableWrap").innerHTML = `
         <table>
-          <thead><tr><th>Ingredient</th><th>Role</th><th>% w/w</th><th>mg / Unit</th><th>FDA IID / Cap</th><th class="no-print">Action</th></tr></thead>
+          <thead><tr><th>Ingredient</th><th>Role</th><th>% w/w</th><th>mg / Unit</th><th>Batch Qty (${batchUnits.toLocaleString()})</th><th>FDA IID / Cap</th><th class="no-print">Action</th></tr></thead>
           <tbody>
-            <tr><td><strong>API (${currentRecord?.query || "Drug"})</strong></td><td>Active</td><td><strong>${currentFormula.apiPct}%</strong></td><td><strong>${apiMg} mg</strong></td><td>API</td><td class="no-print">Locked</td></tr>
+            <tr><td><strong>API (${currentRecord?.query || "Drug"})</strong></td><td>Active</td><td><strong>${currentFormula.apiPct}%</strong></td><td><strong>${apiMg} mg</strong></td><td><strong>${apiBatchQty}</strong></td><td>API</td><td class="no-print">Locked</td></tr>
             ${rowsHtml}
           </tbody>
         </table>`;
@@ -457,9 +489,12 @@
           const i = Number(e.target.dataset.idx);
           const val = Number(e.target.value || 0);
           currentFormula.excipients[i].pct = val;
+          const mg = (val / 100) * batchMg;
           const mgCell = document.getElementById(`mg-${i}`);
+          const bCell = document.getElementById(`batch-${i}`);
           const iidCell = document.getElementById(`iid-${i}`);
-          if (mgCell) mgCell.textContent = `${((val / 100) * batchMg).toFixed(2)} mg`;
+          if (mgCell) mgCell.textContent = `${mg.toFixed(2)} mg`;
+          if (bCell) bCell.innerHTML = `<strong>${formatBatchQty(mg * batchUnits)}</strong>`;
           if (iidCell) iidCell.innerHTML = checkIidLimit(currentFormula.excipients[i].name, val);
           renderMetrics(proc);
         });
@@ -477,8 +512,8 @@
     function regenerateFromInputs() {
       currentFormula = autoFormula(
         currentForm,
-        Number(document.getElementById("doseInput").value || 100),
-        Number(document.getElementById("batchInput").value || 500)
+        Number(document.getElementById("doseInput").value || 400),
+        Number(document.getElementById("batchInput").value || 600)
       );
       renderStudio();
     }
@@ -492,6 +527,11 @@
       URL.revokeObjectURL(a.href);
     }
 
+    document.getElementById("batchSizeSelect").addEventListener("change", (e) => {
+      document.getElementById("customBatchWrap").style.display = e.target.value === "custom" ? "inline-flex" : "none";
+      renderStudio();
+    });
+    document.getElementById("customBatchInput").addEventListener("input", renderStudio);
     document.getElementById("printBmrBtn").addEventListener("click", () => window.print());
 
     document.getElementById("addExBtn").addEventListener("click", () => {
@@ -508,30 +548,36 @@
 
     document.getElementById("exportJsonBtn").addEventListener("click", () => {
       const proc = Number(document.getElementById("procInput").value || 10);
-      const batchMg = Number(document.getElementById("batchInput").value || 0);
+      const batchMg = Number(document.getElementById("batchInput").value || 600);
+      const batchUnits = getBatchUnits();
       const payload = {
         exportedAt: new Date().toISOString(),
         api: currentRecord?.molecule?.title || currentRecord?.query || "Unknown",
+        molecularFormula: currentRecord?.molecule?.formula || "N/A",
+        bcsClass: currentRecord?.bcs?.cls || "N/A",
         dosageForm: currentForm,
-        apiDoseMg: Number(document.getElementById("doseInput").value || 0),
-        batchUnitMg: batchMg,
+        prescribedDoseMg: Number(document.getElementById("doseInput").value || 0),
+        unitWeightMg: batchMg,
+        batchSizeUnits: batchUnits,
         processSetting: proc,
-        bcsHint: currentRecord?.bcsHint || "",
         formula: currentFormula,
         predictedCQAs: predictCQAs(currentForm, currentFormula.apiPct, currentFormula.excipients, proc, proc * 25)
       };
-      downloadFile(`${(currentRecord?.query || "batch")}_${currentForm.toLowerCase()}.json`, JSON.stringify(payload, null, 2), "application/json");
+      downloadFile(`${(currentRecord?.query || "batch")}_${currentForm.toLowerCase()}_${batchUnits}u.json`, JSON.stringify(payload, null, 2), "application/json");
     });
 
     document.getElementById("exportCsvBtn").addEventListener("click", () => {
-      const batchMg = Number(document.getElementById("batchInput").value || 500);
-      const rows = [["Ingredient", "Role", "Percent_ww", "mg_per_unit"]];
-      rows.push([currentRecord?.query || "API", "Active", currentFormula.apiPct, ((currentFormula.apiPct / 100) * batchMg).toFixed(2)]);
+      const batchMg = Number(document.getElementById("batchInput").value || 600);
+      const batchUnits = getBatchUnits();
+      const rows = [["Ingredient", "Role", "Percent_ww", "mg_per_unit", "batch_mg_total"]];
+      const apiMg = (currentFormula.apiPct / 100) * batchMg;
+      rows.push([currentRecord?.query || "API", "Active", currentFormula.apiPct, apiMg.toFixed(2), (apiMg * batchUnits).toFixed(2)]);
       currentFormula.excipients.forEach((ex) => {
-        rows.push([ex.name, ex.role, ex.pct, ((Number(ex.pct || 0) / 100) * batchMg).toFixed(2)]);
+        const mg = (Number(ex.pct || 0) / 100) * batchMg;
+        rows.push([ex.name, ex.role, ex.pct, mg.toFixed(2), (mg * batchUnits).toFixed(2)]);
       });
       const csv = rows.map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
-      downloadFile(`${(currentRecord?.query || "batch")}_${currentForm.toLowerCase()}.csv`, csv, "text/csv");
+      downloadFile(`${(currentRecord?.query || "batch")}_${currentForm.toLowerCase()}_${batchUnits}u.csv`, csv, "text/csv");
     });
 
     document.getElementById("autoBtn").addEventListener("click", regenerateFromInputs);
@@ -544,11 +590,14 @@
       renderStudio();
     });
 
-    ["doseInput", "batchInput", "procInput"].forEach((id) => {
+    ["doseInput", "batchInput", "targetHardness", "targetDt", "targetQ30"].forEach((id) => {
       document.getElementById(id).addEventListener("input", () => {
-        if (id === "procInput") renderMetrics(Number(document.getElementById("procInput").value || 10));
+        if (id.startsWith("target")) renderMetrics(Number(document.getElementById("procInput").value || 10));
         else regenerateFromInputs();
       });
+    });
+    document.getElementById("procInput").addEventListener("input", () => {
+      renderMetrics(Number(document.getElementById("procInput").value || 10));
     });
 
     document.getElementById("lookupForm").addEventListener("submit", async (e) => {
@@ -563,12 +612,18 @@
 
       const m = currentRecord.molecule;
       document.getElementById("drugProfile").innerHTML = m ? `
-        <div class="row">
-          <img src="${m.img}" alt="${m.title}" style="width:110px;height:110px;border:1px solid #e2e8f0;border-radius:8px;" />
-          <div style="font-size:13px;line-height:1.6;">
-            <div><strong>${m.title}</strong> (CID ${m.cid}) - Formula: ${m.formula} - MW: ${m.mw}</div>
-            <div>XLogP: ${m.xlogp} - TPSA: ${m.tpsa} - HBD/HBA: ${m.hbd}/${m.hba} - <strong>${currentRecord.bcsHint}</strong></div>
-            <div>DailyMed labels: ${currentRecord.labels.length} - openFDA NDC matches: ${currentRecord.fdaProducts.length}</div>
+        <div class="row" style="align-items:flex-start;">
+          <img src="${m.img}" alt="${m.title}" style="width:118px;height:118px;border:1px solid #e2e8f0;border-radius:8px;background:#fff;" />
+          <div class="formula-portrait">
+            <div style="font-size:11px;text-transform:uppercase;color:#64748b;font-weight:700;">Molecular Formula</div>
+            <div class="code">${m.formula}</div>
+            <div style="font-size:12px;color:#475569;margin-top:4px;">MW: ${m.mw}</div>
+          </div>
+          <div style="font-size:13px;line-height:1.65;flex:1;min-width:240px;">
+            <div><strong>${m.title}</strong> (CID ${m.cid}) &nbsp;<span class="bcs-pill">${currentRecord.bcs.cls}</span></div>
+            <div style="font-size:12px;color:#475569;">${currentRecord.bcs.basis}</div>
+            <div>XLogP: ${m.xlogp} &bull; TPSA: ${m.tpsa} &bull; HBD/HBA: ${m.hbd}/${m.hba}</div>
+            <div>DailyMed labels: ${currentRecord.labels.length} &bull; openFDA NDC matches: ${currentRecord.fdaProducts.length}</div>
             <div style="color:#334155;">Compatibility: ${currentRecord.compatibility.join(" ")}</div>
           </div>
         </div>` : `<div class="warn">No PubChem record found for "${name}".</div>`;
