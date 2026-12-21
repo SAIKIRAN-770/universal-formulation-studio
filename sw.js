@@ -1,4 +1,4 @@
-const CACHE_NAME = "ufs-v1-fresh";
+const CACHE_NAME = "ufs-v2-step2";
 self.addEventListener("install", (e) => {
   self.skipWaiting();
   e.waitUntil(caches.open(CACHE_NAME).then((c) => c.addAll(["./", "./index.html", "./manifest.json"])));
