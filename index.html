@@ -266,8 +266,10 @@
 
   <script>
     if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.getRegistrations().then((regs) => regs.forEach((r) => r.unregister())).catch(() => {});
-    }
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js").catch(() => {});
+  });
+}
 
     const DOSAGE_FORMS = [
       { form: "Tablet", hint: "Compressed solid oral", unitLabel: "Unit Weight (mg)", defaultUnitMg: 600 },
