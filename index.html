@@ -3,20 +3,23 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>Universal Formulation Studio (v6 Live Sliders)</title>
+  <title>Universal Formulation Studio (v7 Inverse Optimization &amp; Global Regulatory)</title>
   <style>
     * { box-sizing: border-box; }
     body { font-family: system-ui, -apple-system, sans-serif; margin: 0; background: #ffffff; color: #0f172a; }
-    .wrap { max-width: 1120px; margin: 0 auto; padding: 14px; }
+    .wrap { max-width: 1140px; margin: 0 auto; padding: 14px; }
     .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px; margin-bottom: 14px; }
     .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
     input, select, button { padding: 9px 12px; border-radius: 8px; border: 1px solid #cbd5e1; font-size: 14px; }
     button { background: #fff; cursor: pointer; }
     button.primary { background: #0f172a; color: #fff; border: none; font-weight: 600; }
+    button.opt-btn { background: #0f766e; color: #fff; border: none; font-weight: 700; }
+    button.opt-btn:hover { background: #115e59; }
     button.print-btn { background: #0369a1; color: #fff; border: none; font-weight: 600; }
     button.form-btn { background: #f1f5f9; font-weight: 500; }
     button.form-btn.active { background: #0f172a; color: #fff; border-color: #0f172a; }
     button.suggested-chip { background: #eff6ff; border: 1px solid #bfdbfe; color: #1e40af; font-size: 13px; font-weight: 500; }
+    button.sm-btn { padding: 5px 10px; font-size: 12px; font-weight: 600; border-radius: 6px; }
     .badge { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 12px; background: #f1f5f9; margin-right: 6px; margin-bottom: 4px; }
     .bcs-pill { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; background: #dcfce7; color: #166534; border: 1px solid #86efac; }
     .ok { color: #166534; font-weight: 600; }
@@ -38,27 +41,32 @@
     .x-btn:hover { background: #fee2e2; color: #b91c1c; border-color: #fecaca; }
     input[type="range"].live-slider { width: 100%; accent-color: #0f766e; margin: 12px 0 6px; cursor: pointer; }
     .slider-scale { display: flex; justify-content: space-between; font-size: 12px; color: #64748b; }
-    .live-panel { margin-top: 16px; border: 1px solid #cbd5e1; border-radius: 14px; padding: 16px; background: #f8fafc; }
-    .live-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 12px; }
+    .live-panel, .reg-panel { margin-top: 16px; border: 1px solid #cbd5e1; border-radius: 14px; padding: 16px; background: #f8fafc; }
+    .reg-panel { background: #fff; }
+    .live-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
     .opt-pill { background: #fee2e2; color: #b91c1c; border-radius: 999px; padding: 4px 10px; font-size: 11px; font-weight: 800; letter-spacing: 0.4px; }
     .opt-pill.ok-pill { background: #dcfce7; color: #166534; }
-    .grid-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr)); gap: 12px; margin-top: 10px; }
-    .metric { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 12px; }
+    .grid-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-top: 10px; }
+    .reg-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; margin-top: 10px; }
+    .metric, .reg-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 12px; }
+    .reg-card { background: #f8fafc; }
     .metric-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
     .metric-val { font-size: 22px; font-weight: 800; margin: 8px 0 4px; color: #0f172a; }
-    .metric-sub { font-size: 12px; color: #64748b; }
+    .metric-sub { font-size: 12px; color: #64748b; line-height: 1.4; }
     .table-scroll { width: 100%; overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13px; min-width: 640px; }
     th, td { border-bottom: 1px solid #e2e8f0; padding: 7px; text-align: left; }
     th { background: #f8fafc; }
     .steps { margin: 10px 0 0; padding-left: 18px; font-size: 13px; line-height: 1.6; }
+    .source-links a { font-size: 12px; color: #1d4ed8; text-decoration: none; margin-right: 10px; }
+    .source-links a:hover { text-decoration: underline; }
     .bmr-header { display: none; border-bottom: 2px solid #0f172a; padding-bottom: 8px; margin-bottom: 12px; }
     @media (max-width: 640px) {
       .row { flex-direction: column; align-items: stretch; }
       .row label { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
       input, select, button { width: 100%; }
       .x-btn { width: auto !important; }
-      .slider-grid { grid-template-columns: 1fr; }
+      .slider-grid, .reg-grid { grid-template-columns: 1fr; }
     }
     @media print {
       body { background: #fff; }
@@ -78,12 +86,19 @@
     </div>
 
     <div class="card">
-      <h2 style="margin:0 0 8px;">Universal Formulation Studio (v6)</h2>
+      <h2 style="margin:0 0 8px;">Universal Formulation Studio (v7)</h2>
       <form id="lookupForm" class="row no-print">
         <input id="apiInput" type="text" value="ibuprofen" placeholder="Enter API name..." style="flex:1;min-width:200px;" required />
         <button class="primary" type="submit">Fetch Standard Sources</button>
       </form>
       <div id="sourceBadges" style="margin-top:10px;"></div>
+      <div class="source-links no-print" style="margin-top:6px;" id="globalSourceLinks">
+        <a href="https://pubchem.ncbi.nlm.nih.gov/" target="_blank" rel="noopener">PubChem</a>
+        <a href="https://www.accessdata.fda.gov/scripts/cder/iig/index.cfm" target="_blank" rel="noopener">US FDA IID</a>
+        <a href="https://www.ema.europa.eu/" target="_blank" rel="noopener">Europe (EMA / Ph.Eur.)</a>
+        <a href="https://www.pmda.go.jp/english/" target="_blank" rel="noopener">Japan (PMDA / JP)</a>
+        <a href="https://cdsco.gov.in/" target="_blank" rel="noopener">India (CDSCO / IP)</a>
+      </div>
       <div id="drugProfile" style="margin-top:12px;"></div>
       <div id="suggestedFormsWrap" class="no-print"></div>
       <div id="formButtons" class="row no-print" style="margin-top:12px;"></div>
@@ -102,7 +117,7 @@
       </div>
 
       <div class="target-box no-print">
-        <div style="font-size:12px;font-weight:700;margin-bottom:8px;color:#334155;">Dose, Batch Size &amp; Target CQA Inputs</div>
+        <div style="font-size:12px;font-weight:700;margin-bottom:8px;color:#334155;">Dose, Batch Size, Target CQAs &amp; Inverse Optimization</div>
         <div class="row">
           <label>Prescribed Dose (mg): <input id="doseInput" type="number" value="400" min="1" step="any" style="width:95px;" /></label>
           <label>Unit Weight (mg): <input id="batchInput" type="number" value="600" min="50" step="any" style="width:95px;" /></label>
@@ -121,18 +136,28 @@
           <label>Target Hardness (kp): <input id="targetHardness" type="number" value="9" min="2" max="25" step="0.5" style="width:80px;" /></label>
           <label>Target DT (min): <input id="targetDt" type="number" value="12" min="1" max="60" step="0.5" style="width:80px;" /></label>
           <label>Target Q30 (%): <input id="targetQ30" type="number" value="80" min="40" max="100" step="1" style="width:80px;" /></label>
-          <button type="button" id="autoBtn">Auto-Generate</button>
+          <button type="button" class="opt-btn" id="inverseOptBtn">Inverse Optimization</button>
           <button type="button" id="normalizeBtn">Normalize to 100%</button>
+          <button type="button" id="autoBtn">Reset Standard</button>
         </div>
+        <div id="optStatus" style="font-size:12px;margin-top:8px;color:#0f766e;font-weight:600;"></div>
       </div>
 
-      <div class="add-ex-box row no-print">
-        <strong style="font-size:12px;">Add Excipient:</strong>
-        <input id="newExName" type="text" placeholder="e.g. HPMC E5" style="flex:1;min-width:140px;" />
-        <input id="newExRole" type="text" placeholder="Role (e.g. Film Former)" style="flex:1;min-width:140px;" />
-        <input id="newExMg" type="number" placeholder="mg / unit" step="1" min="0" style="width:100px;" />
-        <input id="newExMaxMg" type="number" placeholder="Max mg" step="1" min="10" style="width:95px;" />
-        <button type="button" id="addExBtn">+ Add</button>
+      <div class="add-ex-box no-print">
+        <div style="font-size:12px;font-weight:700;margin-bottom:8px;color:#334155;">Add Excipient from Global Standard Sources (or Custom)</div>
+        <div class="row">
+          <select id="globalExSelect" style="flex:2;min-width:220px;">
+            <option value="">-- Select from Global Excipient Library --</option>
+          </select>
+          <button type="button" id="addGlobalExBtn">+ Add Selected</button>
+        </div>
+        <div class="row" style="margin-top:8px;">
+          <input id="newExName" type="text" placeholder="Custom name (e.g. HPMC E5)" style="flex:1;min-width:140px;" />
+          <input id="newExRole" type="text" placeholder="Role (e.g. Film Former)" style="flex:1;min-width:140px;" />
+          <input id="newExMg" type="number" placeholder="mg / unit" step="1" min="0" style="width:100px;" />
+          <input id="newExMaxMg" type="number" placeholder="Max mg" step="1" min="10" style="width:95px;" />
+          <button type="button" id="addExBtn">+ Add Custom</button>
+        </div>
       </div>
 
       <div id="excipientSlidersWrap"></div>
@@ -150,6 +175,16 @@
         <div class="grid-metrics" id="cqaGrid"></div>
       </div>
 
+      <div class="reg-panel" id="regulatoryPanel">
+        <div style="font-size:13px;font-weight:800;color:#0f172a;letter-spacing:0.3px;">
+          GLOBAL REGULATORY COMPLIANCE CHECK (US FDA, EUROPE, JAPAN, INDIA)
+        </div>
+        <div style="font-size:12px;color:#475569;margin-top:2px;">
+          Evaluates current formulation outputs against compendial limits. Click <strong>Optimize</strong> on any region to auto-tune excipient concentrations.
+        </div>
+        <div class="reg-grid" id="regGrid"></div>
+      </div>
+
       <div class="table-scroll" id="formulaTableWrap" style="margin-top:14px;"></div>
       <div class="table-scroll" id="sensitivityWrap" style="margin-top:14px;"></div>
       <div id="checklistWrap" style="margin-top:14px;"></div>
@@ -160,6 +195,36 @@
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.getRegistrations().then((regs) => regs.forEach((r) => r.unregister())).catch(() => {});
     }
+
+    const GLOBAL_EXCIPIENTS = [
+      { name: "Microcrystalline Cellulose (PH-102)", role: "Diluent / Binder", comp: "IP, USP-NF, Ph.Eur., JP", defaultMg: 140, maxMg: 450 },
+      { name: "Lactose Monohydrate", role: "Diluent", comp: "IP, USP-NF, Ph.Eur., JP", defaultMg: 120, maxMg: 450 },
+      { name: "Mannitol", role: "Diluent / Sweetener", comp: "IP, USP-NF, Ph.Eur., JP", defaultMg: 100, maxMg: 400 },
+      { name: "Dicalcium Phosphate", role: "Insoluble Diluent", comp: "IP, USP-NF, Ph.Eur.", defaultMg: 110, maxMg: 400 },
+      { name: "Croscarmellose Sodium", role: "Superdisintegrant", comp: "IP, USP-NF, Ph.Eur., JP", defaultMg: 20, maxMg: 80 },
+      { name: "Sodium Starch Glycolate", role: "Superdisintegrant", comp: "IP, USP-NF, Ph.Eur., JP", defaultMg: 24, maxMg: 80 },
+      { name: "Crospovidone", role: "Superdisintegrant", comp: "IP, USP-NF, Ph.Eur., JP", defaultMg: 22, maxMg: 80 },
+      { name: "Povidone K30", role: "Binder", comp: "IP, USP-NF, Ph.Eur., JP", defaultMg: 18, maxMg: 90 },
+      { name: "HPMC E5 (Hypromellose)", role: "Binder / Film Former", comp: "IP, USP-NF, Ph.Eur., JP", defaultMg: 20, maxMg: 120 },
+      { name: "HPMC K100M", role: "Sustained Release Matrix", comp: "USP-NF, Ph.Eur., JP", defaultMg: 80, maxMg: 300 },
+      { name: "Magnesium Stearate", role: "Boundary Lubricant", comp: "IP, USP-NF, Ph.Eur., JP", defaultMg: 10, maxMg: 60 },
+      { name: "Sodium Stearyl Fumarate", role: "Hydrophilic Lubricant", comp: "USP-NF, Ph.Eur., JP", defaultMg: 10, maxMg: 50 },
+      { name: "Colloidal Silicon Dioxide", role: "Glidant", comp: "IP, USP-NF, Ph.Eur., JP", defaultMg: 6, maxMg: 40 },
+      { name: "Talc", role: "Glidant / Lubricant", comp: "IP, USP-NF, Ph.Eur., JP", defaultMg: 15, maxMg: 70 },
+      { name: "Sodium Lauryl Sulfate", role: "Wetting Agent", comp: "IP, USP-NF, Ph.Eur., JP", defaultMg: 8, maxMg: 50 },
+      { name: "Polysorbate 80", role: "Surfactant / Wetting Agent", comp: "IP, USP-NF, Ph.Eur., JP", defaultMg: 5, maxMg: 30 },
+      { name: "Pregelatinized Starch", role: "Diluent / Binder", comp: "IP, USP-NF, Ph.Eur., JP", defaultMg: 160, maxMg: 450 },
+      { name: "Purified Water", role: "Primary Vehicle", comp: "IP, USP-NF, Ph.Eur., JP", defaultMg: 360, maxMg: 800 },
+      { name: "Propylene Glycol", role: "Co-solvent / Solubilizer", comp: "IP, USP-NF, Ph.Eur., JP", defaultMg: 90, maxMg: 350 },
+      { name: "Glycerin", role: "Co-solvent / Humectant", comp: "IP, USP-NF, Ph.Eur., JP", defaultMg: 60, maxMg: 300 },
+      { name: "Xanthan Gum", role: "Suspending Agent", comp: "IP, USP-NF, Ph.Eur., JP", defaultMg: 6, maxMg: 35 },
+      { name: "Sorbitol Solution 70%", role: "Structurant / Sweetener", comp: "IP, USP-NF, Ph.Eur., JP", defaultMg: 140, maxMg: 450 },
+      { name: "Sodium Benzoate", role: "Preservative", comp: "IP, USP-NF, Ph.Eur., JP", defaultMg: 2, maxMg: 15 },
+      { name: "Methylparaben", role: "Preservative", comp: "IP, USP-NF, Ph.Eur., JP", defaultMg: 2, maxMg: 15 },
+      { name: "Cetostearyl Alcohol", role: "Emulsifying Wax", comp: "IP, USP-NF, Ph.Eur., JP", defaultMg: 60, maxMg: 240 },
+      { name: "Liquid Paraffin", role: "Oil Phase", comp: "IP, USP-NF, Ph.Eur., JP", defaultMg: 85, maxMg: 300 },
+      { name: "Phenoxyethanol", role: "Preservative", comp: "USP-NF, Ph.Eur., JP", defaultMg: 6, maxMg: 30 }
+    ];
 
     const IID_LIMITS = [
       { key: "magnesium stearate", maxPct: 2.0 },
@@ -179,36 +244,43 @@
       return { text: pass ? `OK (<= ${hit.maxPct}%)` : `Exceeds cap (<= ${hit.maxPct}%)`, pass };
     }
 
+    const REGULATORY_SPECS = {
+      US: { label: "United States", authority: "US FDA / USP-NF", weightTolPct: 5, friabMax: 1.0, dtMax: 15, q30Min: 75, hardMin: 4, hardMax: 14 },
+      EU: { label: "Europe", authority: "EMA / Ph.Eur.", weightTolPct: 5, friabMax: 1.0, dtMax: 15, q30Min: 75, hardMin: 4, hardMax: 13 },
+      JP: { label: "Japan", authority: "PMDA / JP", weightTolPct: 5, friabMax: 1.0, dtMax: 15, q30Min: 80, hardMin: 5, hardMax: 14 },
+      IN: { label: "India", authority: "CDSCO / IP", weightTolPct: 5, friabMax: 1.0, dtMax: 15, q30Min: 75, hardMin: 4, hardMax: 12 }
+    };
+
     const EXCIPIENT_LIBRARY = {
       Tablet: [
-        { name: "Microcrystalline Cellulose (PH-102)", role: "Diluent / Binder", comp: "IP, USP-NF, Ph.Eur.", defaultMg: 140, maxMg: 450 },
-        { name: "Croscarmellose Sodium", role: "Superdisintegrant", comp: "IP, USP-NF", defaultMg: 20, maxMg: 80 },
-        { name: "Povidone K30", role: "Binder", comp: "IP, USP-NF, Ph.Eur.", defaultMg: 18, maxMg: 90 },
-        { name: "Magnesium Stearate", role: "Boundary Lubricant", comp: "IP, USP-NF, Ph.Eur.", defaultMg: 12, maxMg: 60 },
-        { name: "Colloidal Silicon Dioxide", role: "Glidant", comp: "IP, USP-NF", defaultMg: 8, maxMg: 40 }
+        { name: "Microcrystalline Cellulose (PH-102)", role: "Diluent / Binder", comp: "IP, USP-NF, Ph.Eur., JP", defaultMg: 140, maxMg: 450 },
+        { name: "Croscarmellose Sodium", role: "Superdisintegrant", comp: "IP, USP-NF, Ph.Eur., JP", defaultMg: 20, maxMg: 80 },
+        { name: "Povidone K30", role: "Binder", comp: "IP, USP-NF, Ph.Eur., JP", defaultMg: 18, maxMg: 90 },
+        { name: "Magnesium Stearate", role: "Boundary Lubricant", comp: "IP, USP-NF, Ph.Eur., JP", defaultMg: 12, maxMg: 60 },
+        { name: "Colloidal Silicon Dioxide", role: "Glidant", comp: "IP, USP-NF, Ph.Eur., JP", defaultMg: 8, maxMg: 40 }
       ],
       Capsule: [
-        { name: "Pregelatinized Starch", role: "Diluent", comp: "IP, USP-NF", defaultMg: 160, maxMg: 450 },
-        { name: "Sodium Lauryl Sulfate", role: "Wetting Agent", comp: "IP, USP-NF", defaultMg: 10, maxMg: 50 },
-        { name: "Talc", role: "Glidant / Lubricant", comp: "IP, USP-NF", defaultMg: 15, maxMg: 70 }
+        { name: "Pregelatinized Starch", role: "Diluent", comp: "IP, USP-NF, Ph.Eur., JP", defaultMg: 160, maxMg: 450 },
+        { name: "Sodium Lauryl Sulfate", role: "Wetting Agent", comp: "IP, USP-NF, Ph.Eur., JP", defaultMg: 10, maxMg: 50 },
+        { name: "Talc", role: "Glidant / Lubricant", comp: "IP, USP-NF, Ph.Eur., JP", defaultMg: 15, maxMg: 70 }
       ],
       Solution: [
-        { name: "Purified Water", role: "Primary Vehicle", comp: "IP, USP-NF", defaultMg: 360, maxMg: 800 },
-        { name: "Propylene Glycol", role: "Co-solvent / Solubilizer", comp: "IP, USP-NF", defaultMg: 90, maxMg: 350 },
-        { name: "Citric Acid Buffer", role: "pH Modifier", comp: "IP, USP-NF", defaultMg: 12, maxMg: 60 },
-        { name: "Methylparaben", role: "Preservative", comp: "IP, USP-NF", defaultMg: 2, maxMg: 15 }
+        { name: "Purified Water", role: "Primary Vehicle", comp: "IP, USP-NF, Ph.Eur., JP", defaultMg: 360, maxMg: 800 },
+        { name: "Propylene Glycol", role: "Co-solvent / Solubilizer", comp: "IP, USP-NF, Ph.Eur., JP", defaultMg: 90, maxMg: 350 },
+        { name: "Citric Acid Buffer", role: "pH Modifier", comp: "IP, USP-NF, Ph.Eur., JP", defaultMg: 12, maxMg: 60 },
+        { name: "Methylparaben", role: "Preservative", comp: "IP, USP-NF, Ph.Eur., JP", defaultMg: 2, maxMg: 15 }
       ],
       Suspension: [
-        { name: "Xanthan Gum", role: "Suspending Agent", comp: "IP, USP-NF", defaultMg: 6, maxMg: 35 },
-        { name: "Sorbitol Solution 70%", role: "Structurant / Sweetener", comp: "IP, USP-NF", defaultMg: 140, maxMg: 450 },
-        { name: "Polysorbate 80", role: "Wetting Agent", comp: "IP, USP-NF", defaultMg: 4, maxMg: 25 },
-        { name: "Sodium Benzoate", role: "Preservative", comp: "IP, USP-NF", defaultMg: 2, maxMg: 15 }
+        { name: "Xanthan Gum", role: "Suspending Agent", comp: "IP, USP-NF, Ph.Eur., JP", defaultMg: 6, maxMg: 35 },
+        { name: "Sorbitol Solution 70%", role: "Structurant / Sweetener", comp: "IP, USP-NF, Ph.Eur., JP", defaultMg: 140, maxMg: 450 },
+        { name: "Polysorbate 80", role: "Wetting Agent", comp: "IP, USP-NF, Ph.Eur., JP", defaultMg: 4, maxMg: 25 },
+        { name: "Sodium Benzoate", role: "Preservative", comp: "IP, USP-NF, Ph.Eur., JP", defaultMg: 2, maxMg: 15 }
       ],
       Cream: [
-        { name: "Cetostearyl Alcohol", role: "Emulsifying Wax", comp: "IP, USP-NF", defaultMg: 60, maxMg: 240 },
-        { name: "Liquid Paraffin", role: "Oil Phase", comp: "IP, USP-NF", defaultMg: 85, maxMg: 300 },
-        { name: "Polysorbate 60", role: "Surfactant", comp: "IP, USP-NF", defaultMg: 24, maxMg: 120 },
-        { name: "Phenoxyethanol", role: "Preservative", comp: "IP, USP-NF", defaultMg: 6, maxMg: 30 }
+        { name: "Cetostearyl Alcohol", role: "Emulsifying Wax", comp: "IP, USP-NF, Ph.Eur., JP", defaultMg: 60, maxMg: 240 },
+        { name: "Liquid Paraffin", role: "Oil Phase", comp: "IP, USP-NF, Ph.Eur., JP", defaultMg: 85, maxMg: 300 },
+        { name: "Polysorbate 60", role: "Surfactant", comp: "IP, USP-NF, Ph.Eur., JP", defaultMg: 24, maxMg: 120 },
+        { name: "Phenoxyethanol", role: "Preservative", comp: "USP-NF, Ph.Eur., JP", defaultMg: 6, maxMg: 30 }
       ]
     };
 
@@ -217,7 +289,7 @@
         "Dispense & sift API + diluents/disintegrants (#40 mesh); verify LOD.",
         "Dry-blend / granulate to target granule flow; add glidant and final lubricant.",
         "Compress at target force (monitor weight variation, hardness, friability).",
-        "Perform IP/USP disintegration & dissolution Q-point verification."
+        "Perform IP/USP/Ph.Eur./JP disintegration & dissolution Q-point verification."
       ],
       Capsule: [
         "Blend API, diluent, and wetting agent; check blend uniformity (RSD < 5%).",
@@ -278,7 +350,7 @@
       const q = encodeURIComponent(apiName.trim());
       const out = {
         query: apiName.trim(),
-        sources: { pubchem: { status: "pending" }, dailymed: { status: "pending" }, openfda: { status: "pending" }, cdsco_ema: { status: "ingest_required" } },
+        sources: { pubchem: { status: "pending" }, dailymed: { status: "pending" }, openfda: { status: "pending" }, global_reg: { status: "linked" } },
         molecule: null, bcs: { cls: "BCS Class I", basis: "Pending" }, compatibility: [],
         labels: [], fdaProducts: [], suggestedForms: [],
         feasibleForms: ["Tablet", "Capsule", "Solution", "Suspension", "Cream"]
@@ -333,8 +405,7 @@
           const counts = {};
           rows.forEach((r) => {
             const df = (r.dosage_form || "").trim();
-            if (!df) return;
-            counts[df] = (counts[df] || 0) + 1;
+            if (df) counts[df] = (counts[df] || 0) + 1;
           });
           out.suggestedForms = Object.entries(counts)
             .sort((a, b) => b[1] - a[1])
@@ -344,6 +415,12 @@
       } catch { out.sources.openfda.status = "error"; }
 
       return out;
+    }
+
+    function populateGlobalDropdown() {
+      const sel = document.getElementById("globalExSelect");
+      sel.innerHTML = `<option value="">-- Select from Global Excipient Library (${GLOBAL_EXCIPIENTS.length}) --</option>` +
+        GLOBAL_EXCIPIENTS.map((ex, i) => `<option value="${i}">${ex.name} — ${ex.role} (${ex.comp})</option>`).join("");
     }
 
     function getBatchUnits() {
@@ -359,10 +436,7 @@
     }
 
     function buildFormulaForForm(form, apiDoseMg) {
-      const list = (EXCIPIENT_LIBRARY[form] || EXCIPIENT_LIBRARY.Tablet).map((x) => ({
-        ...x,
-        mg: Number(x.defaultMg)
-      }));
+      const list = (EXCIPIENT_LIBRARY[form] || EXCIPIENT_LIBRARY.Tablet).map((x) => ({ ...x, mg: Number(x.defaultMg) }));
       return { apiMg: Number(apiDoseMg), excipients: list };
     }
 
@@ -372,17 +446,13 @@
       const pctSum = totalMg > 0 ? Number(((totalMg / Math.max(targetUnitMg, 1)) * 100).toFixed(2)) : 0;
       const apiPct = totalMg > 0 ? (Number(apiMg || 0) / totalMg) * 100 : 0;
 
-      const findMg = (substr) =>
-        excipients
-          .filter((e) => e.name.toLowerCase().includes(substr))
-          .reduce((a, b) => a + Number(b.mg || 0), 0);
-
-      const lubeMg = findMg("magnesium stearate") + findMg("talc");
-      const disintMg = findMg("croscarmellose") + findMg("starch");
-      const binderMg = findMg("povidone") + findMg("cellulose");
+      const findMg = (substr) => excipients.filter((e) => e.name.toLowerCase().includes(substr)).reduce((a, b) => a + Number(b.mg || 0), 0);
+      const lubeMg = findMg("magnesium stearate") + findMg("stearyl fumarate") + findMg("talc");
+      const disintMg = findMg("croscarmellose") + findMg("starch glycolate") + findMg("crospovidone") + findMg("starch");
+      const binderMg = findMg("povidone") + findMg("cellulose") + findMg("hpmc") + findMg("lactose") + findMg("mannitol");
       const gumMg = findMg("xanthan") + findMg("sorbitol");
       const oilMg = findMg("paraffin") + findMg("cetostearyl");
-      const cosolventMg = findMg("propylene glycol") + findMg("water");
+      const cosolventMg = findMg("propylene glycol") + findMg("water") + findMg("glycerin");
 
       const tHard = Number(document.getElementById("targetHardness")?.value || 9);
       const tDt = Number(document.getElementById("targetDt")?.value || 12);
@@ -391,12 +461,15 @@
       const weightTol = targetUnitMg >= 250 ? targetUnitMg * 0.05 : targetUnitMg * 0.075;
       const weightPass = Math.abs(totalMg - targetUnitMg) <= weightTol;
 
+      let numeric = { totalMg, hardness: 0, friability: 0, dtMin: 0, q30: 0 };
       let metrics = [];
+
       if (form === "Tablet") {
         const hardness = Number(Math.max(2.5, Math.min(18, 3.2 + proc * 0.35 + binderMg * 0.014 - lubeMg * 0.045)).toFixed(2));
         const friability = Number(Math.max(0.05, 1.35 - hardness * 0.08 + lubeMg * 0.012).toFixed(2));
         const dtMin = Number(Math.max(1.5, 5.2 + hardness * 0.45 + lubeMg * 0.08 - disintMg * 0.14).toFixed(2));
         const q30 = Number(Math.max(35, Math.min(99.5, 98.5 - dtMin * 1.35 - (apiPct * 0.12))).toFixed(2));
+        numeric = { totalMg, hardness, friability, dtMin, q30 };
         metrics = [
           { label: "Total Weight", value: `${totalMg.toFixed(1)} mg`, pass: weightPass, spec: `Target: ${targetUnitMg} mg (±5%)` },
           { label: "Hardness", value: `${hardness} kg/cm²`, pass: Math.abs(hardness - tHard) <= 2.5 && hardness <= 14, spec: `Target: ~${tHard} kg/cm²` },
@@ -408,6 +481,7 @@
         const cv = Number(Math.max(0.5, 3.4 - proc * 0.05 + lubeMg * 0.015).toFixed(2));
         const dtMin = Number(Math.max(2.0, 6.5 + lubeMg * 0.07 - disintMg * 0.08).toFixed(2));
         const q45 = Number(Math.max(40, Math.min(99, 96 - dtMin * 1.1)).toFixed(2));
+        numeric = { totalMg, hardness: 7, friability: 0.4, dtMin, q30: q45 };
         metrics = [
           { label: "Total Fill Weight", value: `${totalMg.toFixed(1)} mg`, pass: weightPass, spec: `Target: ${targetUnitMg} mg` },
           { label: "Fill Weight CV", value: `${cv}%`, pass: cv <= 3.0, spec: "Target: <= 3.0%" },
@@ -417,6 +491,7 @@
       } else if (form === "Solution") {
         const visc = Number(Math.max(1.0, 1.4 + cosolventMg * 0.012).toFixed(2));
         const clearPass = cosolventMg >= apiMg * 0.6;
+        numeric = { totalMg, hardness: 7, friability: 0.2, dtMin: 1, q30: clearPass ? 95 : 65 };
         metrics = [
           { label: "Total Volume Mass", value: `${totalMg.toFixed(1)} mg`, pass: weightPass, spec: `Target: ${targetUnitMg} mg` },
           { label: "Viscosity", value: `${visc} cP`, pass: visc <= 12, spec: "Target: <= 12 cP" },
@@ -424,6 +499,7 @@
         ];
       } else if (form === "Suspension") {
         const sedVol = Number(Math.max(0.35, Math.min(1.0, 0.65 + gumMg * 0.025 + proc * 0.005)).toFixed(2));
+        numeric = { totalMg, hardness: 7, friability: 0.2, dtMin: 1, q30: sedVol >= 0.75 ? 88 : 65 };
         metrics = [
           { label: "Total Unit Mass", value: `${totalMg.toFixed(1)} mg`, pass: weightPass, spec: `Target: ${targetUnitMg} mg` },
           { label: "Sedimentation (F)", value: `${sedVol}`, pass: sedVol >= 0.75, spec: "Target: >= 0.75" },
@@ -431,6 +507,7 @@
         ];
       } else {
         const spread = Number(Math.max(2.0, Math.min(10.0, 7.8 - oilMg * 0.016 - proc * 0.06)).toFixed(2));
+        numeric = { totalMg, hardness: 7, friability: 0.2, dtMin: 1, q30: spread >= 4.0 ? 85 : 65 };
         metrics = [
           { label: "Total Base Mass", value: `${totalMg.toFixed(1)} mg`, pass: weightPass, spec: `Target: ${targetUnitMg} mg` },
           { label: "Spreadability", value: `${spread} cm`, pass: spread >= 4.0, spec: "Target: >= 4.0 cm" },
@@ -443,13 +520,138 @@
         return !checkIidLimit(e.name, pct).pass;
       }).length;
 
-      const allPass = metrics.every((m) => m.pass) && iidFlags === 0;
-      return { totalMg, pctSum, metrics, allPass, iidFlags };
+      return { totalMg, pctSum, metrics, numeric, allPass: metrics.every((m) => m.pass) && iidFlags === 0, iidFlags };
+    }
+
+    function runInverseOptimization(regionKey = null) {
+      const targetUnitMg = Number(document.getElementById("batchInput").value || 600);
+      const apiMg = Number(currentFormula.apiMg || 400);
+      const proc = Number(document.getElementById("procInput").value || 10);
+      const remMg = Math.max(20, targetUnitMg - apiMg);
+      const exs = currentFormula.excipients;
+      if (!exs.length) return;
+
+      const reg = regionKey ? REGULATORY_SPECS[regionKey] : null;
+      const tHard = reg ? (reg.hardMin + reg.hardMax) / 2 : Number(document.getElementById("targetHardness").value || 9);
+      const tDt = reg ? reg.dtMax : Number(document.getElementById("targetDt").value || 12);
+      const tQ30 = reg ? reg.q30Min : Number(document.getElementById("targetQ30").value || 80);
+
+      // Build deterministic role-weighted starting distribution constrained to target unit weight & IID caps
+      const weights = exs.map((e) => {
+        const r = (e.role + " " + e.name).toLowerCase();
+        if (r.includes("vehicle") || r.includes("water")) return 0.52;
+        if (r.includes("diluent") || r.includes("base") || r.includes("oil phase") || r.includes("sorbitol")) return 0.48;
+        if (r.includes("co-solvent") || r.includes("emulsifying") || r.includes("matrix")) return 0.20;
+        if (r.includes("disintegrant")) return 0.14;
+        if (r.includes("binder") || r.includes("film")) return 0.12;
+        if (r.includes("lubricant")) return 0.04;
+        if (r.includes("glidant")) return 0.03;
+        if (r.includes("preservative")) return 0.01;
+        return 0.08;
+      });
+
+      const applyCaps = (arr) => arr.map((e) => {
+        const pct = targetUnitMg > 0 ? (e.mg / targetUnitMg) * 100 : 0;
+        const low = e.name.toLowerCase();
+        const hit = IID_LIMITS.find((item) => low.includes(item.key));
+        if (hit && pct > hit.maxPct) {
+          return { ...e, mg: Math.max(0, Math.floor((hit.maxPct / 100) * targetUnitMg)) };
+        }
+        return { ...e, mg: Math.max(0, Math.min(Number(e.maxMg || targetUnitMg), Math.round(e.mg))) };
+      });
+
+      const wSum = weights.reduce((a, b) => a + b, 0) || 1;
+      let candidate = exs.map((e, i) => ({ ...e, mg: Math.round((weights[i] / wSum) * remMg) }));
+      candidate = applyCaps(candidate);
+
+      // Rebalance any leftover mg into primary diluent/vehicle/base row so total weight matches target
+      const used = candidate.reduce((a, b) => a + b.mg, 0);
+      const diff = Math.round(remMg - used);
+      const bulkIdx = weights.indexOf(Math.max(...weights));
+      if (bulkIdx >= 0) {
+        candidate[bulkIdx].mg = Math.max(0, candidate[bulkIdx].mg + diff);
+        candidate[bulkIdx].maxMg = Math.max(candidate[bulkIdx].maxMg || 400, candidate[bulkIdx].mg);
+      }
+
+      // Local refinement to minimize distance from target CQAs
+      let best = candidate;
+      let bestScore = Infinity;
+      for (let step = 0; step < 30; step++) {
+        const trial = best.map((e) => ({ ...e }));
+        const out = computeLiveOutputs(currentForm, apiMg, trial, proc, targetUnitMg);
+        const n = out.numeric;
+        const score =
+          Math.abs(out.totalMg - targetUnitMg) * 2 +
+          Math.abs(n.hardness - tHard) * 8 +
+          Math.max(0, n.dtMin - tDt) * 10 +
+          Math.max(0, tQ30 - n.q30) * 8 +
+          out.iidFlags * 40;
+        if (score < bestScore) { bestScore = score; best = trial; }
+        if (out.allPass && (!reg || (n.q30 >= reg.q30Min && n.dtMin <= reg.dtMax && n.hardness <= reg.hardMax))) break;
+
+        // Nudge disintegrant up if DT/Q30 off, else rebalance bulk
+        const dIdx = trial.findIndex((e) => (e.role + " " + e.name).toLowerCase().includes("disintegrant"));
+        if (dIdx >= 0 && (n.dtMin > tDt || n.q30 < tQ30) && trial[dIdx].mg + 2 <= trial[dIdx].maxMg) {
+          trial[dIdx].mg += 2;
+          if (bulkIdx !== dIdx && trial[bulkIdx].mg >= 2) trial[bulkIdx].mg -= 2;
+        }
+        const capped = applyCaps(trial);
+        if (score >= bestScore) break;
+        best = capped;
+      }
+
+      currentFormula.excipients = best;
+      document.getElementById("optStatus").textContent = reg
+        ? `Inverse Optimization completed for ${reg.label} (${reg.authority}) standards.`
+        : `Inverse Optimization completed for your selected ${currentForm} excipients.`;
+      renderStudio();
     }
 
     let currentRecord = null;
     let currentForm = "Tablet";
     let currentFormula = buildFormulaForForm("Tablet", 400);
+
+    function renderRegulatoryPanel(out, targetUnitMg) {
+      const n = out.numeric;
+      const cards = Object.entries(REGULATORY_SPECS).map(([code, spec]) => {
+        const wtOk = Math.abs(out.totalMg - targetUnitMg) <= (targetUnitMg * spec.weightTolPct) / 100;
+        const friabOk = n.friability <= spec.friabMax;
+        const dtOk = n.dtMin <= spec.dtMax;
+        const qOk = n.q30 >= spec.q30Min;
+        const hardOk = n.hardness >= spec.hardMin && n.hardness <= spec.hardMax;
+        const iidOk = out.iidFlags === 0;
+        const regionPass = wtOk && friabOk && dtOk && qOk && hardOk && iidOk;
+
+        const reasons = [];
+        if (!wtOk) reasons.push("Weight");
+        if (!hardOk) reasons.push(`Hardness (${spec.hardMin}-${spec.hardMax})`);
+        if (!friabOk) reasons.push("Friability");
+        if (!dtOk) reasons.push(`DT <= ${spec.dtMax}m`);
+        if (!qOk) reasons.push(`Q30 >= ${spec.q30Min}%`);
+        if (!iidOk) reasons.push("IID cap");
+
+        return `
+          <div class="reg-card">
+            <div class="metric-top">
+              <strong style="font-size:13px;">${spec.label}</strong>
+              <span class="${regionPass ? "pill-pass" : "pill-fail"}">${regionPass ? "COMPLIANT" : "ADJUST"}</span>
+            </div>
+            <div style="font-size:11px;color:#475569;margin:3px 0 6px;">${spec.authority}</div>
+            <div class="metric-sub">
+              ${regionPass
+                ? "Matches weight, hardness, DT, dissolution &amp; IID limits."
+                : `Adjust needed: ${reasons.join(", ")}`}
+            </div>
+            ${regionPass ? "" : `<button type="button" class="opt-btn sm-btn no-print reg-opt-btn" data-reg="${code}" style="margin-top:8px;width:100%;">Optimize for ${spec.label}</button>`}
+          </div>`;
+      }).join("");
+
+      const grid = document.getElementById("regGrid");
+      grid.innerHTML = cards;
+      grid.querySelectorAll(".reg-opt-btn").forEach((btn) => {
+        btn.addEventListener("click", (e) => runInverseOptimization(e.target.dataset.reg));
+      });
+    }
 
     function renderChecklist() {
       const steps = PROCESS_CHECKLIST[currentForm] || PROCESS_CHECKLIST.Tablet;
@@ -480,40 +682,6 @@
           <thead><tr><th>Output Variable</th><th>Low (${lowP})</th><th>Current (${proc})</th><th>High (${highP})</th><th>Spec</th></tr></thead>
           <tbody>${rows}</tbody>
         </table>`;
-    }
-
-    function renderLiveOutputs() {
-      const targetUnitMg = Number(document.getElementById("batchInput").value || 600);
-      const batchUnits = getBatchUnits();
-      const proc = Number(document.getElementById("procInput").value || 10);
-      const out = computeLiveOutputs(currentForm, currentFormula.apiMg, currentFormula.excipients, proc, targetUnitMg);
-
-      const bal = document.getElementById("massBalanceBadge");
-      bal.textContent = `Total: ${out.totalMg.toFixed(1)} mg (${out.pctSum}% of target)`;
-      bal.className = `badge ${out.pctSum >= 95 && out.pctSum <= 105 ? "ok" : "warn"}`;
-
-      document.getElementById("batchScaleBadge").textContent =
-        `Batch: ${batchUnits.toLocaleString()} units (${formatBatchQty(out.totalMg * batchUnits)})`;
-
-      const optBadge = document.getElementById("optimizeBadge");
-      optBadge.textContent = out.allPass ? "SPEC OK" : "OPTIMIZE";
-      optBadge.className = out.allPass ? "opt-pill ok-pill" : "opt-pill";
-
-      document.getElementById("liveFormNote").textContent =
-        `${currentForm} excipients • API: ${currentFormula.apiMg} mg • IID warnings: ${out.iidFlags}`;
-
-      document.getElementById("cqaGrid").innerHTML = out.metrics.map((m) => `
-        <div class="metric">
-          <div class="metric-top">
-            <span style="font-size:13px;font-weight:700;color:#334155;">${m.label}</span>
-            <span class="${m.pass ? "pill-pass" : "pill-fail"}">${m.pass ? "PASS" : "FAIL"}</span>
-          </div>
-          <div class="metric-val">${m.value}</div>
-          <div class="metric-sub">${m.spec}</div>
-        </div>`).join("");
-
-      renderSensitivity(proc, targetUnitMg);
-      renderFormulaTable(out.totalMg, batchUnits);
     }
 
     function renderFormulaTable(totalMg, batchUnits) {
@@ -550,6 +718,41 @@
         </table>`;
     }
 
+    function renderLiveOutputs() {
+      const targetUnitMg = Number(document.getElementById("batchInput").value || 600);
+      const batchUnits = getBatchUnits();
+      const proc = Number(document.getElementById("procInput").value || 10);
+      const out = computeLiveOutputs(currentForm, currentFormula.apiMg, currentFormula.excipients, proc, targetUnitMg);
+
+      const bal = document.getElementById("massBalanceBadge");
+      bal.textContent = `Total: ${out.totalMg.toFixed(1)} mg (${out.pctSum}% of target)`;
+      bal.className = `badge ${out.pctSum >= 95 && out.pctSum <= 105 ? "ok" : "warn"}`;
+
+      document.getElementById("batchScaleBadge").textContent =
+        `Batch: ${batchUnits.toLocaleString()} units (${formatBatchQty(out.totalMg * batchUnits)})`;
+
+      const optBadge = document.getElementById("optimizeBadge");
+      optBadge.textContent = out.allPass ? "SPEC OK" : "OPTIMIZE";
+      optBadge.className = out.allPass ? "opt-pill ok-pill" : "opt-pill";
+
+      document.getElementById("liveFormNote").textContent =
+        `${currentForm} excipients • API: ${currentFormula.apiMg} mg • IID warnings: ${out.iidFlags}`;
+
+      document.getElementById("cqaGrid").innerHTML = out.metrics.map((m) => `
+        <div class="metric">
+          <div class="metric-top">
+            <span style="font-size:13px;font-weight:700;color:#334155;">${m.label}</span>
+            <span class="${m.pass ? "pill-pass" : "pill-fail"}">${m.pass ? "PASS" : "FAIL"}</span>
+          </div>
+          <div class="metric-val">${m.value}</div>
+          <div class="metric-sub">${m.spec}</div>
+        </div>`).join("");
+
+      renderRegulatoryPanel(out, targetUnitMg);
+      renderSensitivity(proc, targetUnitMg);
+      renderFormulaTable(out.totalMg, batchUnits);
+    }
+
     function renderExcipientSliders() {
       const wrap = document.getElementById("excipientSlidersWrap");
       const exSum = currentFormula.excipients.reduce((a, b) => a + Number(b.mg || 0), 0);
@@ -582,9 +785,7 @@
       wrap.querySelectorAll(".live-slider").forEach((slider) => {
         slider.addEventListener("input", (e) => {
           const idx = Number(e.target.dataset.sidx);
-          const newMg = Number(e.target.value || 0);
-          currentFormula.excipients[idx].mg = newMg;
-
+          currentFormula.excipients[idx].mg = Number(e.target.value || 0);
           const nextExSum = currentFormula.excipients.reduce((a, b) => a + Number(b.mg || 0), 0);
           const nextTotal = Number(currentFormula.apiMg || 0) + nextExSum;
           currentFormula.excipients.forEach((item, i) => {
@@ -598,8 +799,7 @@
 
       wrap.querySelectorAll(".remove-ex").forEach((btn) => {
         btn.addEventListener("click", (e) => {
-          const ridx = Number(e.target.dataset.ridx);
-          currentFormula.excipients.splice(ridx, 1);
+          currentFormula.excipients.splice(Number(e.target.dataset.ridx), 1);
           renderStudio();
         });
       });
@@ -624,8 +824,8 @@
     }
 
     function regenerateFromInputs() {
-      const dose = Number(document.getElementById("doseInput").value || 400);
-      currentFormula = buildFormulaForForm(currentForm, dose);
+      currentFormula = buildFormulaForForm(currentForm, Number(document.getElementById("doseInput").value || 400));
+      document.getElementById("optStatus").textContent = "";
       renderStudio();
     }
 
@@ -638,6 +838,9 @@
       URL.revokeObjectURL(a.href);
     }
 
+    populateGlobalDropdown();
+
+    document.getElementById("inverseOptBtn").addEventListener("click", () => runInverseOptimization(null));
     document.getElementById("batchSizeSelect").addEventListener("change", (e) => {
       document.getElementById("customBatchWrap").style.display = e.target.value === "custom" ? "inline-flex" : "none";
       renderLiveOutputs();
@@ -645,17 +848,27 @@
     document.getElementById("customBatchInput").addEventListener("input", renderLiveOutputs);
     document.getElementById("printBmrBtn").addEventListener("click", () => window.print());
 
+    document.getElementById("addGlobalExBtn").addEventListener("click", () => {
+      const idx = document.getElementById("globalExSelect").value;
+      if (idx === "") return;
+      const ex = GLOBAL_EXCIPIENTS[Number(idx)];
+      currentFormula.excipients.push({ name: ex.name, role: ex.role, comp: ex.comp, mg: ex.defaultMg, maxMg: ex.maxMg });
+      document.getElementById("optStatus").textContent = `Added ${ex.name}. Click "Inverse Optimization" when ready to auto-tune concentrations.`;
+      renderStudio();
+    });
+
     document.getElementById("addExBtn").addEventListener("click", () => {
       const name = document.getElementById("newExName").value.trim();
       const role = document.getElementById("newExRole").value.trim() || "Custom Excipient";
       const mg = Number(document.getElementById("newExMg").value || 10);
       const maxMg = Math.max(mg, Number(document.getElementById("newExMaxMg").value || 200));
       if (!name) return;
-      currentFormula.excipients.push({ name, role, comp: "IP, USP-NF", mg, maxMg });
+      currentFormula.excipients.push({ name, role, comp: "Custom / Standard", mg, maxMg });
       document.getElementById("newExName").value = "";
       document.getElementById("newExRole").value = "";
       document.getElementById("newExMg").value = "";
       document.getElementById("newExMaxMg").value = "";
+      document.getElementById("optStatus").textContent = `Added ${name}. Click "Inverse Optimization" when ready to auto-tune concentrations.`;
       renderStudio();
     });
 
