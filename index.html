@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <link rel="manifest" href="./manifest.json" />
+  <title>Universal Formulation Studio</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 0; background: #f8fafc; color: #0f172a; }
+    .wrap { max-width: 1040px; margin: 0 auto; padding: 16px; }
+    .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px; margin-bottom: 14px; }
+    .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    input, select, button { padding: 9px 12px; border-radius: 8px; border: 1px solid #cbd5e1; font-size: 14px; }
+    button.primary { background: #0f172a; color: #fff; border: none; cursor: pointer; font-weight: 600; }
+    .badge { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 12px; background: #f1f5f9; margin-right: 6px; }
+    .ok { color: #166534; font-weight: 600; }
+    .warn { color: #b91c1c; font-weight: 600; }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13px; }
+    th, td { border-bottom: 1px solid #e2e8f0; padding: 7px; text-align: left; }
+    .grid-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin-top: 10px; }
+    .metric { border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <h2 style="margin:0 0 8px;">Universal Formulation Studio (Fresh v1)</h2>
+      <form id="lookupForm" class="row">
+        <input id="apiInput" type="text" value="metformin" placeholder="Enter API name..." style="flex:1;min-width:220px;" required />
+        <button class="primary" type="submit">Fetch Standard Sources</button>
+      </form>
+      <div id="sourceBadges" style="margin-top:10px;"></div>
+      <div id="drugProfile" style="margin-top:12px;"></div>
+      <div id="formButtons" class="row" style="margin-top:12px;"></div>
+    </div>
+
+    <div class="card" id="studioCard" style="display:none;">
+      <h3 id="studioTitle" style="margin:0 0 10px;">Formulation Studio</h3>
+      <div class="row">
+        <label>API Dose (mg): <input id="doseInput" type="number" value="500" min="1" step="any" style="width:100px;" /></label>
+        <label>Batch Unit (mg): <input id="batchInput" type="number" value="650" min="50" step="any" style="width:100px;" /></label>
+        <label>Force/Mixing: <input id="procInput" type="number" value="10" min="1" step="0.5" style="width:90px;" /></label>
+        <button type="button" id="autoBtn">Auto-Generate Standard Formula</button>
+      </div>
+      <div id="formulaTableWrap"></div>
+      <div class="grid-metrics" id="cqaGrid"></div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { queryStandardSources } from "./core/sources.js";
+    import { autoFormula, predictCQAs } from "./engines/cqa.js";
+
+    let currentRecord = null;
+    let currentForm = "Tablet";
+    let currentFormula = { apiPct: 20, excipients: [] };
+
+    function renderStudio() {
+      const card = document.getElementById("studioCard");
+      card.style.display = "block";
+      document.getElementById("studioTitle").textContent =
+        `${currentForm} Formulation Studio — ${currentRecord?.molecule?.title || currentRecord?.query || ""}`;
+
+      const dose = Number(document.getElementById("doseInput").value || 100);
+      const batch = Number(document.getElementById("batchInput").value || 500);
+      const proc = Number(document.getElementById("procInput").value || 10);
+
+      const rowsHtml = currentFormula.excipients.map((ex, i) => `
+        <tr>
+          <td>${ex.name}</td>
+          <td>${ex.role}</td>
+          <td><input type="number" step="0.1" value="${ex.pct}" data-idx="${i}" class="ex-pct" style="width:85px;" /></td>
+        </tr>`).join("");
+
+      document.getElementById("formulaTableWrap").innerHTML = `
+        <table>
+          <thead><tr><th>Excipient</th><th>Role</th><th>% w/w (Editable)</th></tr></thead>
+          <tbody>
+            <tr><td><strong>API (${currentRecord?.query || "Drug"})</strong></td><td>Active</td><td><strong>${currentFormula.apiPct}%</strong></td></tr>
+            ${rowsHtml}
+          </tbody>
+        </table>`;
+
+      document.querySelectorAll(".ex-pct").forEach((inp) => {
+        inp.addEventListener("input", (e) => {
+          const i = Number(e.target.dataset.idx);
+          currentFormula.excipients[i].pct = Number(e.target.value || 0);
+          renderMetrics(proc);
+        });
+      });
+      renderMetrics(proc);
+    }
+
+    function renderMetrics(proc) {
+      const res = predictCQAs(currentForm, currentFormula.apiPct, currentFormula.excipients, proc, proc * 25);
+      document.getElementById("cqaGrid").innerHTML = res.metrics.map((m) => `
+        <div class="metric">
+          <div style="font-size:12px;color:#475569;">${m.label}</div>
+          <div style="font-size:18px;font-weight:700;margin:4px 0;">${m.value}</div>
+          <div class="${m.pass ? "ok" : "warn"}" style="font-size:12px;">${m.pass ? "Within Spec" : "Adjust"} (${m.spec})</div>
+        </div>`).join("");
+    }
+
+    document.getElementById("autoBtn").addEventListener("click", () => {
+      const dose = Number(document.getElementById("doseInput").value || 100);
+      const batch = Number(document.getElementById("batchInput").value || 500);
+      currentFormula = autoFormula(currentForm, dose, batch);
+      renderStudio();
+    });
+
+    ["doseInput", "batchInput", "procInput"].forEach((id) => {
+      document.getElementById(id).addEventListener("input", () => {
+        const dose = Number(document.getElementById("doseInput").value || 100);
+        const batch = Number(document.getElementById("batchInput").value || 500);
+        currentFormula = autoFormula(currentForm, dose, batch);
+        renderStudio();
+      });
+    });
+
+    document.getElementById("lookupForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const name = document.getElementById("apiInput").value.trim();
+      document.getElementById("drugProfile").innerHTML = "Querying standard sources...";
+      currentRecord = await queryStandardSources(name);
+
+      document.getElementById("sourceBadges").innerHTML = Object.entries(currentRecord.sources)
+        .map(([k, v]) => `<span class="badge"><strong>${k}</strong>: ${v.status}</span>`).join("");
+
+      const m = currentRecord.molecule;
+      document.getElementById("drugProfile").innerHTML = m ? `
+        <div class="row">
+          <img src="${m.img}" alt="${m.title}" style="width:110px;height:110px;border:1px solid #e2e8f0;border-radius:8px;" />
+          <div style="font-size:13px;line-height:1.6;">
+            <div><strong>${m.title}</strong> (CID ${m.cid}) • Formula: ${m.formula} • MW: ${m.mw}</div>
+            <div>XLogP: ${m.xlogp} • TPSA: ${m.tpsa} • HBD/HBA: ${m.hbd}/${m.hba}</div>
+            <div>DailyMed labels: ${currentRecord.labels.length} • openFDA NDC matches: ${currentRecord.fdaProducts.length}</div>
+          </div>
+        </div>` : `<div class="warn">No PubChem record found for "${name}".</div>`;
+
+      const btns = document.getElementById("formButtons");
+      btns.innerHTML = currentRecord.feasibleForms.map((f) =>
+        `<button type="button" class="form-btn">${f} Formulation</button>`
+      ).join("");
+      btns.querySelectorAll(".form-btn").forEach((b, idx) => {
+        b.addEventListener("click", () => {
+          currentForm = currentRecord.feasibleForms[idx];
+          const dose = Number(document.getElementById("doseInput").value || 100);
+          const batch = Number(document.getElementById("batchInput").value || 500);
+          currentFormula = autoFormula(currentForm, dose, batch);
+          renderStudio();
+        });
+      });
+    });
+
+    if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(() => {});
+  </script>
+</body>
+</html>
