@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>Universal Formulation Studio (v2 Standalone)</title>
+  <title>Universal Formulation Studio (v2.1 Standalone)</title>
   <style>
     body { font-family: system-ui, sans-serif; margin: 0; background: #f8fafc; color: #0f172a; }
     .wrap { max-width: 1060px; margin: 0 auto; padding: 16px; }
@@ -13,9 +13,12 @@
     button.primary { background: #0f172a; color: #fff; border: none; cursor: pointer; font-weight: 600; }
     button.form-btn { background: #f1f5f9; cursor: pointer; font-weight: 500; }
     button.form-btn:hover { background: #e2e8f0; }
+    button.suggested-chip { background: #eff6ff; border: 1px solid #bfdbfe; color: #1e40af; cursor: pointer; font-size: 13px; font-weight: 500; }
+    button.suggested-chip:hover { background: #dbeafe; }
     .badge { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 12px; background: #f1f5f9; margin-right: 6px; margin-bottom: 4px; }
     .ok { color: #166534; font-weight: 600; }
     .warn { color: #b91c1c; font-weight: 600; }
+    .suggest-box { margin-top: 12px; padding: 12px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; }
     table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13px; }
     th, td { border-bottom: 1px solid #e2e8f0; padding: 7px; text-align: left; }
     .grid-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; margin-top: 10px; }
@@ -26,13 +29,14 @@
 <body>
   <div class="wrap">
     <div class="card">
-      <h2 style="margin:0 0 8px;">Universal Formulation Studio (v2 Standalone)</h2>
+      <h2 style="margin:0 0 8px;">Universal Formulation Studio (v2.1 Standalone)</h2>
       <form id="lookupForm" class="row">
         <input id="apiInput" type="text" value="ibuprofen" placeholder="Enter API name..." style="flex:1;min-width:220px;" required />
         <button class="primary" type="submit">Fetch Standard Sources</button>
       </form>
       <div id="sourceBadges" style="margin-top:10px;"></div>
       <div id="drugProfile" style="margin-top:12px;"></div>
+      <div id="suggestedFormsWrap"></div>
       <div id="formButtons" class="row" style="margin-top:12px;"></div>
     </div>
 
@@ -122,6 +126,16 @@
       ]
     };
 
+    function mapToStudioForm(dosageFormName = "") {
+      const low = dosageFormName.toLowerCase();
+      if (low.includes("tablet") || low.includes("caplet") || low.includes("lozenge")) return "Tablet";
+      if (low.includes("capsule")) return "Capsule";
+      if (low.includes("suspension") || low.includes("emulsion")) return "Suspension";
+      if (low.includes("solution") || low.includes("syrup") || low.includes("elixir") || low.includes("liquid") || low.includes("injection")) return "Solution";
+      if (low.includes("cream") || low.includes("gel") || low.includes("ointment") || low.includes("lotion") || low.includes("paste")) return "Cream";
+      return "Tablet";
+    }
+
     function inferBCS(xlogp, mw) {
       const logP = Number(xlogp), weight = Number(mw);
       if (Number.isNaN(logP) || Number.isNaN(weight)) return "Pending descriptor check";
@@ -154,6 +168,7 @@
         },
         molecule: null, bcsHint: "Pending", compatibility: [],
         labels: [], fdaProducts: [],
+        suggestedForms: [],
         feasibleForms: ["Tablet", "Capsule", "Solution", "Suspension", "Cream"]
       };
 
@@ -199,10 +214,23 @@
       } catch { out.sources.dailymed.status = "cors_blocked"; }
 
       try {
-        const fdaRes = await fetch(`https://api.fda.gov/drug/ndc.json?search=generic_name:"${q}"&limit=5`);
+        const fdaRes = await fetch(`https://api.fda.gov/drug/ndc.json?search=generic_name:"${q}"&limit=100`);
         if (fdaRes.ok) {
           const rows = (await fdaRes.json())?.results || [];
           out.fdaProducts = rows;
+          const counts = {};
+          rows.forEach((r) => {
+            const df = (r.dosage_form || "").trim();
+            if (!df) return;
+            counts[df] = (counts[df] || 0) + 1;
+          });
+          out.suggestedForms = Object.entries(counts)
+            .sort((a, b) => b[1] - a[1])
+            .map(([name, count]) => ({
+              name,
+              count,
+              studioForm: mapToStudioForm(name)
+            }));
           out.sources.openfda.status = rows.length ? "live" : "no_match";
         } else out.sources.openfda.status = "no_match";
       } catch { out.sources.openfda.status = "error"; }
@@ -358,6 +386,7 @@
       e.preventDefault();
       const name = document.getElementById("apiInput").value.trim();
       document.getElementById("drugProfile").innerHTML = "Querying standard sources...";
+      document.getElementById("suggestedFormsWrap").innerHTML = "";
       currentRecord = await queryStandardSources(name);
 
       document.getElementById("sourceBadges").innerHTML = Object.entries(currentRecord.sources)
@@ -374,6 +403,29 @@
             <div style="color:#334155;">Compatibility: ${currentRecord.compatibility.join(" ")}</div>
           </div>
         </div>` : `<div class="warn">No PubChem record found for "${name}".</div>`;
+
+      // Render Suggested Formulations from Standard Sources (openFDA)
+      const sugWrap = document.getElementById("suggestedFormsWrap");
+      if (currentRecord.suggestedForms.length > 0) {
+        sugWrap.innerHTML = `
+          <div class="suggest-box">
+            <div style="font-size:13px;font-weight:600;margin-bottom:8px;">
+              Standard Sources Suggest ${currentRecord.suggestedForms.length} Marketed Formulation Types (from ${currentRecord.fdaProducts.length} openFDA NDC records):
+            </div>
+            <div class="row">
+              ${currentRecord.suggestedForms.map((sf, idx) =>
+                `<button type="button" class="suggested-chip" data-sidx="${idx}">${sf.name} (${sf.count})</button>`
+              ).join("")}
+            </div>
+          </div>`;
+        sugWrap.querySelectorAll(".suggested-chip").forEach((btn) => {
+          btn.addEventListener("click", (ev) => {
+            const sf = currentRecord.suggestedForms[Number(ev.target.dataset.sidx)];
+            currentForm = sf.studioForm;
+            regenerateFromInputs();
+          });
+        });
+      }
 
       const btns = document.getElementById("formButtons");
       btns.innerHTML = currentRecord.feasibleForms.map((f) =>
